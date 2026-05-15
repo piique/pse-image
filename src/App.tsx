@@ -1,4 +1,4 @@
-import { useCallback, useRef, type DragEvent } from "react";
+import { useCallback, useRef, useState, type DragEvent } from "react";
 import ReactFlow, {
   type Node,
   type Connection,
@@ -12,6 +12,7 @@ import "reactflow/dist/style.css";
 import { nextId, useStore } from "./store";
 import type { GrayscaleImage } from "./core/Image";
 import { readPGM } from "./core/PGMReader";
+import TutorialOverlay from "./TutorialOverlay";
 import PGMLoadNode from "./nodes/PGMLoadNode";
 import DisplayNode from "./nodes/DisplayNode";
 import PGMSaveNode from "./nodes/PGMSaveNode";
@@ -510,9 +511,11 @@ export default function App() {
   }, [setNodes]);
 
   const groups = Array.from(new Set(blockPalette.map((b) => b.group)));
+  const [showTutorial, setShowTutorial] = useState(false);
 
   return (
     <div className="app-layout">
+      {showTutorial && <TutorialOverlay onClose={() => setShowTutorial(false)} />}
       <aside className="sidebar">
         <h2>Blocks</h2>
         {groups.map((group) => (
@@ -541,6 +544,9 @@ export default function App() {
         <div className="toolbar">
           <div className="toolbar-title">PSE-Image</div>
           <div className="toolbar-actions">
+            <button className="toolbar-btn" onClick={() => setShowTutorial(true)}>
+              Tutorial
+            </button>
             <input
               ref={importInputRef}
               type="file"
