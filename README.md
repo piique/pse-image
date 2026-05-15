@@ -1,73 +1,166 @@
-# React + TypeScript + Vite
+# PSE-Image
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A **Problem-Solving Environment (PSE)** for image processing built with React, TypeScript, React Flow, and Bun.
 
-Currently, two official plugins are available:
+## Quick Start
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+### Prerequisites
+- [Bun](https://bun.sh/) installed on your system
 
-## React Compiler
+### Installation
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+bun install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Development
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+bun run dev
 ```
+
+Open your browser at `http://localhost:5173`.
+
+### Build for production
+
+```bash
+bun run build
+```
+
+### Run tests
+
+```bash
+bun test
+```
+
+## User Manual
+
+### Building a Processing Pipeline
+
+PSE-Image uses a visual node-based editor. Each node is a **block** that performs an operation. You connect nodes with edges to build a processing flow.
+
+#### Interface blocks
+
+| Block | Purpose |
+|---|---|
+| **PGM Load** | Opens a PGM file (grayscale, 8-bit). Supports P2 (ASCII) and P5 (binary) formats. |
+| **Display** | Shows the current image. Can be placed anywhere in the flow. |
+| **PGM Save** | Downloads the current image as a P5 binary PGM file. |
+
+#### Point operation blocks
+
+| Block | Parameters | Description |
+|---|---|---|
+| **Brightness** | Delta (-255 to 255) | Adds a constant to every pixel. Clamped to 0–255. |
+| **Threshold** | Level (0 to 255) | Pixels above level → 255, below → 0. |
+| **Complement** | (none) | Inverts every pixel: 255 − value. |
+
+#### Local operation blocks
+
+| Block | Parameters | Description |
+|---|---|---|
+| **Convolution** | Mask (Mean 3x3, Mean 5x5, Laplacian, Median 3x3, Custom) | Applies a convolution mask to the image. Custom masks allow user-defined size and weights. |
+| **Morphology** | Operation (Erode / Dilate), Structuring element (Cross / Square / Diamond) | Morphological filtering with a 3×3 structuring element. |
+
+#### Analysis blocks
+
+| Block | Description |
+|---|---|
+| **Histogram** | Displays a grayscale distribution plot with logarithmic scaling and mean marker (μ). |
+| **Diff** | Computes the absolute pixel-wise difference between two images. Needs two inputs (A and B). |
+
+### How to use
+
+1. **Drag blocks** from the left sidebar onto the canvas.
+2. **Connect nodes** by dragging from a source handle (right side) to a target handle (left side).
+3. **Load an image**: click the "Load PGM" button on a PGM Load node and select a `.pgm` file.
+4. **The image flows automatically** through pass-through nodes (Display, Histogram, Save) and stops at processing nodes.
+5. **Click "Apply"** on processing nodes to compute the result. The result then flows to all connected downstream nodes.
+6. **Delete edges** by selecting them and pressing `Backspace` or `Delete`.
+7. **Re-run with different parameters**: change a slider and click Apply again. The node always uses the original input image, not its previous output.
+
+### Diff block (two inputs)
+
+The **Diff** node has two input handles:
+- **A** (top left): primary image input
+- **B** (bottom left): secondary image input
+
+Connect one source to `in-a` and another to `in-b`. When both are connected and have images, click **Apply** to see the absolute difference.
+
+### Tips
+
+- You can place **Display** or **Save** nodes at any point in the flow to inspect or save intermediate results.
+- Processing nodes have sliders inside them. Drag the slider to set the parameter, then click **Apply**.
+- The canvas supports zoom (scroll wheel) and pan (click and drag on empty space).
+- Nodes can be dragged to rearrange the layout.
+
+## Architecture
+
+### Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | React 19 + TypeScript |
+| Build tool | Vite |
+| Package manager / runtime | Bun |
+| Node editor | React Flow |
+| State management | Zustand |
+
+### Project Structure
+
+```
+src/
+├── core/               # Pure image processing algorithms (no libraries)
+│   ├── Image.ts        # GrayscaleImage class
+│   ├── PGMReader.ts    # P2 / P5 PGM parser
+│   ├── PGMWriter.ts    # P2 / P5 PGM serializer
+│   ├── pointOps.ts     # Brightness, threshold, complement
+│   ├── localOps.ts     # Convolution, median, predefined masks
+│   ├── morphology.ts   # Erosion, dilation
+│   ├── histogram.ts    # Histogram computation
+│   └── imageDiff.ts    # Absolute difference
+├── nodes/              # React Flow node components
+│   ├── PGMLoadNode.tsx
+│   ├── DisplayNode.tsx
+│   ├── PGMSaveNode.tsx
+│   ├── BrightnessNode.tsx
+│   ├── ThresholdNode.tsx
+│   ├── ComplementNode.tsx
+│   ├── ConvolutionNode.tsx
+│   ├── MorphologyNode.tsx
+│   ├── HistogramNode.tsx
+│   └── DiffNode.tsx
+├── App.tsx             # Main canvas + sidebar + execution engine
+├── store.ts            # Zustand store for images
+└── index.css           # Dark theme styling
+```
+
+### Testing Strategy
+
+All core algorithms are implemented from scratch and tested with **Bun's built-in test runner** (`bun test`). The project follows a **layered TDD approach**:
+
+- **Core layer**: full TDD — tests written first, then implementation
+- **Integration layer**: pipeline execution tested end-to-end
+- **UI layer**: manual visual testing
+
+Run `bun test` to execute 70 tests across 8 test files.
+
+## Sample Images
+
+The `public/sample-images/` directory contains generated PGM images for testing:
+- `gradient_256x256.pgm` — horizontal grayscale gradient
+- `checkerboard_128x128.pgm` — black and white checkerboard
+- `circle_256x256.pgm` — shaded sphere
+- `pattern_256x256.pgm` — sine wave pattern
+- `ramps_256x256.pgm` — 8 horizontal gray bands
+
+## Deliverables
+
+- **Source code**: this repository
+- **Executable**: `bun run build` produces a `dist/` folder with static HTML/JS/CSS files
+- **Sample images**: `public/sample-images/`
+- **User manual**: this README
+
+## License
+
+Academic project for PUC Minas — Processamento de Imagens.

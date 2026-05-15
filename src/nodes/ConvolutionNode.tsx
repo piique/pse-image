@@ -1,4 +1,3 @@
-import { useCallback, useState } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { convolve, median, PREDEFINED_MASKS } from "../core/localOps";
 import type { GrayscaleImage } from "../core/Image";
@@ -11,65 +10,34 @@ export default function ConvolutionNode({ data }: NodeProps) {
   const customSize = (data.params?.customSize as number) ?? 3;
   const customWeights = (data.params?.customWeights as string) ?? "";
 
-  const [localSelected, setLocalSelected] = useState(selected);
-  const [localCustomSize, setLocalCustomSize] = useState(customSize);
-  const [localCustomWeights, setLocalCustomWeights] = useState(customWeights);
-
-  const onSelectChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const val = e.target.value;
-      setLocalSelected(val);
-      if (data.onParamChange) {
-        data.onParamChange({ ...data.params, mask: val });
-      }
-    },
-    [data]
-  );
-
-  const onProcess = useCallback(() => {
-    if (!image || !data.onProcess) return;
-    let result: GrayscaleImage;
-    if (localSelected === "Median 3x3") {
-      result = median(image, 3);
-    } else if (localSelected === "Custom") {
-      const mask: number[][] = [];
-      const size = localCustomSize;
-      const weights = localCustomWeights
-        .split(/[\s,]+/)
-        .map(Number)
-        .filter((n: number) => !isNaN(n));
-      if (weights.length !== size * size) {
-        alert(`Expected ${size * size} weights, got ${weights.length}`);
-        return;
-      }
-      for (let i = 0; i < size; i++) {
-        mask.push(weights.slice(i * size, (i + 1) * size));
-      }
-      result = convolve(image, mask);
-    } else {
-      const mask = PREDEFINED_MASKS[localSelected];
-      result = convolve(image, mask);
-    }
-    data.onProcess(result);
-  }, [image, localSelected, localCustomSize, localCustomWeights, data]);
-
   return (
     <div className="custom-node">
       <div className="node-header">Convolution</div>
       <div className="node-body nodrag">
         <Handle type="target" position={Position.Left} id="in" />
-        <select value={localSelected} onChange={onSelectChange}>
+        <select
+          value={selected}
+          onChange={(e) => {
+            if (data.onParamChange) {
+              data.onParamChange({ ...data.params, mask: e.target.value });
+            }
+          }}
+        >
           {MASK_OPTIONS.map((opt) => (
             <option key={opt} value={opt}>{opt}</option>
           ))}
         </select>
-        {localSelected === "Custom" && (
+        {selected === "Custom" && (
           <>
             <label className="node-param">
               Size:
               <select
-                value={localCustomSize}
-                onChange={(e) => setLocalCustomSize(parseInt(e.target.value, 10))}
+                value={customSize}
+                onChange={(e) => {
+                  if (data.onParamChange) {
+                    data.onParamChange({ ...data.params, customSize: parseInt(e.target.value, 10) });
+                  }
+                }}
               >
                 <option value={3}>3x3</option>
                 <option value={5}>5x5</option>
@@ -78,14 +46,42 @@ export default function ConvolutionNode({ data }: NodeProps) {
             </label>
             <textarea
               className="node-textarea"
-              rows={localCustomSize}
-              placeholder={`Enter ${localCustomSize * localCustomSize} weights (comma or space separated)`}
-              value={localCustomWeights}
-              onChange={(e) => setLocalCustomWeights(e.target.value)}
+              rows={customSize}
+              placeholder={`Enter ${customSize * customSize} weights`}
+              value={customWeights}
+              onChange={(e) => {
+                if (data.onParamChange) {
+                  data.onParamChange({ ...data.params, customWeights: e.target.value });
+                }
+              }}
             />
           </>
         )}
-        <button onClick={onProcess} disabled={!image}>
+        <button onClick={() => {
+          if (!image || !data.onProcess) return;
+          let result: GrayscaleImage;
+          if (selected === "Median 3x3") {
+            result = median(image, 3);
+          } else if (selected === "Custom") {
+            const mask: number[][] = [];
+            const size = customSize;
+            const weights = customWeights
+              .split(/[\s,]+/)
+              .map(Number)
+              .filter((n) => !isNaN(n));
+            if (weights.length !== size * size) {
+              alert(`Expected ${size * size} weights, got ${weights.length}`);
+              return;
+            }
+            for (let i = 0; i < size; i++) {
+              mask.push(weights.slice(i * size, (i + 1) * size));
+            }
+            result = convolve(image, mask);
+          } else {
+            result = convolve(image, PREDEFINED_MASKS[selected]);
+          }
+          data.onProcess(result);
+        }} disabled={!image}>
           Apply
         </button>
         <Handle type="source" position={Position.Right} id="out" />

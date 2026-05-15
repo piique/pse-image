@@ -175,6 +175,159 @@ export default function App() {
     [setNodes, handleNodeProcess]
   );
 
+  // Toolbar actions
+  const clearAll = useCallback(() => {
+    setNodes([]);
+    setEdges([]);
+    useStore.getState().clearAll();
+    edgesRef.current = [];
+  }, [setNodes, setEdges]);
+
+  const exportFlow = useCallback(() => {
+    const data = {
+      nodes: nodes.map((n: any) => ({
+        id: n.id,
+        type: n.type,
+        position: n.position,
+        data: { label: n.data?.label, params: n.data?.params },
+      })),
+      edges: edges.map((e: any) => ({
+        id: e.id,
+        source: e.source,
+        target: e.target,
+        sourceHandle: e.sourceHandle,
+        targetHandle: e.targetHandle,
+      })),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "pse-image-flow.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [nodes, edges]);
+
+  const importInputRef = useRef<HTMLInputElement>(null);
+
+  const importFlow = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target?.result as string);
+          if (!data.nodes || !data.edges) {
+            alert("Invalid flow file");
+            return;
+          }
+          const restoredNodes = data.nodes.map((n: any) => ({
+            ...n,
+            data: {
+              label: n.data?.label ?? n.type,
+              image: null,
+              params: n.data?.params ?? {},
+              onParamChange: (params: Record<string, number | string>) => {
+                setNodes((nds: any) =>
+                  nds.map((node: any) =>
+                    node.id === n.id
+                      ? { ...node, data: { ...node.data, params } }
+                      : node
+                  )
+                );
+              },
+              onProcess: (image: GrayscaleImage) => handleNodeProcess(n.id, image),
+            },
+          }));
+          setNodes(restoredNodes);
+          setEdges(data.edges);
+          edgesRef.current = data.edges;
+          useStore.getState().clearAll();
+          setTimeout(() => {
+            reactFlowRef.current?.fitView({ padding: 0.2, duration: 500 });
+          }, 50);
+        } catch {
+          alert("Failed to parse flow file");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    },
+    [setNodes, setEdges, handleNodeProcess]
+  );
+
+  const autoLayout = useCallback(() => {
+    const currentNodes = nodesRef.current;
+    const currentEdges = edgesRef.current;
+    if (currentNodes.length === 0) return;
+
+    // Compute levels via BFS from sources
+    const levels: Record<string, number> = {};
+    const inDegree: Record<string, number> = {};
+
+    currentNodes.forEach((n: any) => {
+      inDegree[n.id] = 0;
+      levels[n.id] = 0;
+    });
+
+    currentEdges.forEach((e: any) => {
+      inDegree[e.target] = (inDegree[e.target] || 0) + 1;
+    });
+
+    const queue: string[] = [];
+    currentNodes.forEach((n: any) => {
+      if (inDegree[n.id] === 0) queue.push(n.id);
+    });
+
+    while (queue.length > 0) {
+      const id = queue.shift()!;
+      const outgoing = currentEdges.filter((e: any) => e.source === id);
+      outgoing.forEach((e: any) => {
+        const targetId = e.target;
+        levels[targetId] = Math.max(
+          levels[targetId],
+          levels[id] + 1
+        );
+        inDegree[targetId]--;
+        if (inDegree[targetId] === 0) queue.push(targetId);
+      });
+    }
+
+    // Group by level
+    const levelGroups: Record<number, string[]> = {};
+    Object.entries(levels).forEach(([id, lvl]) => {
+      if (!levelGroups[lvl]) levelGroups[lvl] = [];
+      levelGroups[lvl].push(id);
+    });
+
+    const COL_W = 280;
+    const ROW_H = 240;
+    const newPositions = new Map<string, { x: number; y: number }>();
+
+    Object.entries(levelGroups).forEach(([lvl, ids]) => {
+      const level = parseInt(lvl, 10);
+      ids.forEach((id, idx) => {
+        newPositions.set(id, { x: level * COL_W + 20, y: idx * ROW_H + 20 });
+      });
+    });
+
+    setNodes((nds: any) =>
+      nds.map((n: any) => {
+        const pos = newPositions.get(n.id);
+        if (!pos) return n;
+        return { ...n, position: pos };
+      })
+    );
+
+    // Re-fit view after layout
+    setTimeout(() => {
+      reactFlowRef.current?.fitView({ padding: 0.2, duration: 500 });
+    }, 50);
+  }, [setNodes]);
+
   const groups = Array.from(new Set(blockPalette.map((b) => b.group)));
 
   return (
@@ -203,24 +356,50 @@ export default function App() {
         ))}
       </aside>
       <main className="canvas-area">
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onInit={(instance) => {
-            reactFlowRef.current = instance;
-          }}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          onDragOver={onDragOver}
-          onDrop={onDrop}
-          nodeTypes={nodeTypes}
-          deleteKeyCode={["Backspace", "Delete"]}
-          noDragClassName="nodrag"
-        >
-          <Controls />
-          <Background />
-        </ReactFlow>
+        <div className="toolbar">
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".json"
+            onChange={importFlow}
+            style={{ display: "none" }}
+          />
+          <button className="toolbar-btn" onClick={clearAll}>
+            Clear
+          </button>
+          <button className="toolbar-btn" onClick={autoLayout}>
+            Organize
+          </button>
+          <button
+            className="toolbar-btn"
+            onClick={() => importInputRef.current?.click()}
+          >
+            Import JSON
+          </button>
+          <button className="toolbar-btn" onClick={exportFlow}>
+            Export JSON
+          </button>
+        </div>
+        <div className="canvas-flow">
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onInit={(instance) => {
+              reactFlowRef.current = instance;
+            }}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            onDragOver={onDragOver}
+            onDrop={onDrop}
+            nodeTypes={nodeTypes}
+            deleteKeyCode={["Backspace", "Delete"]}
+            noDragClassName="nodrag"
+          >
+            <Controls />
+            <Background />
+          </ReactFlow>
+        </div>
       </main>
     </div>
   );

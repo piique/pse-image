@@ -1,4 +1,3 @@
-import { useCallback } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { imageDiff } from "../core/imageDiff";
 import type { GrayscaleImage } from "../core/Image";
@@ -10,16 +9,6 @@ export default function DiffNode({ data }: NodeProps) {
   const sourceBId = data.params?.diffSourceB as string | undefined;
   const imageB = sourceBId ? (images[sourceBId] ?? null) : null;
 
-  const onProcess = useCallback(() => {
-    if (!imageA || !imageB || !data.onProcess) return;
-    try {
-      const result = imageDiff(imageA, imageB!);
-      data.onProcess(result);
-    } catch (err) {
-      alert((err as Error).message);
-    }
-  }, [imageA, imageB, data]);
-
   return (
     <div className="custom-node">
       <div className="node-header">Diff</div>
@@ -30,7 +19,15 @@ export default function DiffNode({ data }: NodeProps) {
           <span className="handle-label">A {imageA ? "✓" : "—"}</span>
           <span className="handle-label">B {imageB ? "✓" : "—"}</span>
         </div>
-        <button onClick={onProcess} disabled={!imageA || !imageB}>
+        <button onClick={() => {
+          if (!imageA || !imageB || !data.onProcess) return;
+          try {
+            const result = imageDiff(imageA, imageB!);
+            data.onProcess(result);
+          } catch (err) {
+            alert((err as Error).message);
+          }
+        }} disabled={!imageA || !imageB}>
           Apply
         </button>
         <Handle type="source" position={Position.Right} id="out" />
