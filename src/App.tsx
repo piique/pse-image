@@ -20,6 +20,8 @@ import ThresholdNode from "./nodes/ThresholdNode";
 import ComplementNode from "./nodes/ComplementNode";
 import ConvolutionNode from "./nodes/ConvolutionNode";
 import HistogramNode from "./nodes/HistogramNode";
+import MorphologyNode from "./nodes/MorphologyNode";
+import DiffNode from "./nodes/DiffNode";
 
 const nodeTypes = {
   pgmLoad: PGMLoadNode,
@@ -30,6 +32,8 @@ const nodeTypes = {
   complement: ComplementNode,
   convolution: ConvolutionNode,
   histogram: HistogramNode,
+  morphology: MorphologyNode,
+  diff: DiffNode,
 };
 
 const blockPalette = [
@@ -40,7 +44,9 @@ const blockPalette = [
   { type: "threshold", label: "Threshold", group: "Point Ops" },
   { type: "complement", label: "Complement", group: "Point Ops" },
   { type: "convolution", label: "Convolution", group: "Local Ops" },
+  { type: "morphology", label: "Morphology", group: "Local Ops" },
   { type: "histogram", label: "Histogram", group: "Analysis" },
+  { type: "diff", label: "Diff", group: "Analysis" },
 ];
 
 export default function App() {
@@ -66,7 +72,7 @@ export default function App() {
       setEdges((eds) => [
         ...eds,
         {
-          id: `e-${connection.source}-${connection.target}`,
+          id: `e-${connection.source}-${connection.sourceHandle ?? "out"}-${connection.target}-${connection.targetHandle ?? "in"}`,
           source: connection.source!,
           target: connection.target!,
           sourceHandle: connection.sourceHandle ?? undefined,
