@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { erode, dilate } from "../core/morphology";
 import type { GrayscaleImage } from "../core/Image";
@@ -12,6 +13,16 @@ export default function MorphologyNode({ data }: NodeProps) {
   const image = data.image as GrayscaleImage | null;
   const operation = (data.params?.operation as string) ?? "erode";
   const seKey = (data.params?.se as string) ?? "Cross";
+
+  const onProcessRef = useRef(data.onProcess);
+  onProcessRef.current = data.onProcess;
+
+  useEffect(() => {
+    if (!image || !onProcessRef.current) return;
+    const se = STRUCTURING_ELEMENTS[seKey] ?? STRUCTURING_ELEMENTS.Cross;
+    const result = operation === "erode" ? erode(image, se) : dilate(image, se);
+    onProcessRef.current(result);
+  }, [image, operation, seKey]);
 
   return (
     <div className="custom-node">
@@ -41,14 +52,6 @@ export default function MorphologyNode({ data }: NodeProps) {
             <option key={key} value={key}>{key}</option>
           ))}
         </select>
-        <button onClick={() => {
-          if (!image || !data.onProcess) return;
-          const se = STRUCTURING_ELEMENTS[seKey] ?? STRUCTURING_ELEMENTS.Cross;
-          const result = operation === "erode" ? erode(image, se) : dilate(image, se);
-          data.onProcess(result);
-        }} disabled={!image}>
-          Apply
-        </button>
         <Handle type="source" position={Position.Right} id="out" />
       </div>
     </div>

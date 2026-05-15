@@ -11,6 +11,7 @@ import ReactFlow, {
 import "reactflow/dist/style.css";
 import { nextId, useStore } from "./store";
 import type { GrayscaleImage } from "./core/Image";
+import { readPGM } from "./core/PGMReader";
 import PGMLoadNode from "./nodes/PGMLoadNode";
 import DisplayNode from "./nodes/DisplayNode";
 import PGMSaveNode from "./nodes/PGMSaveNode";
@@ -48,7 +49,30 @@ const blockPalette = [
   { type: "diff", label: "Diff", group: "Analysis" },
 ];
 
+const SAMPLE_IMAGES = [
+  { name: "gradient", label: "Gradient", file: "gradient_256x256.pgm" },
+  { name: "checkerboard", label: "Checkerboard", file: "checkerboard_128x128.pgm" },
+  { name: "circle", label: "Circle", file: "circle_256x256.pgm" },
+  { name: "pattern", label: "Pattern", file: "pattern_256x256.pgm" },
+  { name: "ramps", label: "Ramps", file: "ramps_256x256.pgm" },
+];
+
 const PASSTHROUGH_TYPES = new Set(["display", "histogram", "pgmSave"]);
+
+function makeEdge(
+  source: string,
+  target: string,
+  sourceHandle?: string,
+  targetHandle?: string
+) {
+  return {
+    id: `e-${source}-${sourceHandle ?? "out"}-${target}-${targetHandle ?? "in"}`,
+    source,
+    target,
+    sourceHandle: sourceHandle ?? undefined,
+    targetHandle: targetHandle ?? undefined,
+  };
+}
 
 export default function App() {
   const [nodes, setNodes, onNodesChange] = useNodesState([] as any);
@@ -111,27 +135,190 @@ export default function App() {
     [propagateImage]
   );
 
-  const onConnect = useCallback(
-    (connection: Connection) => {
-      const newEdge = {
-        id: `e-${connection.source}-${connection.sourceHandle ?? "out"}-${connection.target}-${connection.targetHandle ?? "in"}`,
-        source: connection.source!,
-        target: connection.target!,
-        sourceHandle: connection.sourceHandle ?? undefined,
-        targetHandle: connection.targetHandle ?? undefined,
+  const createNode = useCallback(
+    (type: string, position: { x: number; y: number }) => {
+      const block = blockPalette.find((b) => b.type === type);
+      const id = nextId(type);
+      const newNode: Node = {
+        id,
+        type,
+        position,
+        data: {
+          label: block?.label ?? type,
+          image: null,
+          params: {},
+          onParamChange: (params: Record<string, number | string>) => {
+            setNodes((nds) =>
+              nds.map((n) =>
+                n.id === id ? { ...n, data: { ...n.data, params } } : n
+              )
+            );
+          },
+          onProcess: (image: GrayscaleImage) => handleNodeProcess(id, image),
+        },
       };
+      setNodes((nds) => [...nds, newNode]);
+      return id;
+    },
+    [setNodes, handleNodeProcess]
+  );
+
+  const addEdge = useCallback(
+    (source: string, target: string, sourceHandle?: string, targetHandle?: string) => {
+      const e = makeEdge(source, target, sourceHandle, targetHandle);
       setEdges((eds) => {
-        const next = [...eds, newEdge];
+        const next = [...eds, e];
         edgesRef.current = next;
         return next;
       });
-
-      const srcImg = useStore.getState().images[connection.source!];
+      const srcImg = useStore.getState().images[source];
       if (srcImg) {
-        propagateImage(connection.source!, srcImg, new Set());
+        propagateImage(source, srcImg, new Set());
       }
     },
     [setEdges, propagateImage]
+  );
+
+  const onConnect = useCallback(
+    (connection: Connection) => {
+      addEdge(
+        connection.source!,
+        connection.target!,
+        connection.sourceHandle ?? undefined,
+        connection.targetHandle ?? undefined
+      );
+    },
+    [addEdge]
+  );
+
+  const loadSampleImage = useCallback(
+    async (filename: string) => {
+      try {
+        const res = await fetch(`/sample-images/${filename}`);
+        const buffer = await res.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        const image = readPGM(bytes);
+        const origin = reactFlowRef.current?.getViewport() ?? { x: 0, y: 0, zoom: 1 };
+        const id = createNode("pgmLoad", {
+          x: -origin.x / origin.zoom + 20,
+          y: -origin.y / origin.zoom + 20,
+        });
+        // Give React a tick to create the node, then set the image
+        setTimeout(() => handleNodeProcess(id, image), 50);
+      } catch (err) {
+        alert("Failed to load sample: " + (err as Error).message);
+      }
+    },
+    [createNode, handleNodeProcess]
+  );
+
+  const applyLayout = useCallback(
+    (layout: string) => {
+      // Clear first
+      setNodes([]);
+      setEdges([]);
+      useStore.getState().clearAll();
+      edgesRef.current = [];
+
+      const ids: Record<string, string> = {};
+      const add = (type: string, x: number, y: number) => {
+        const id = nextId(type);
+        const block = blockPalette.find((b) => b.type === type);
+        const newNode: Node = {
+          id,
+          type,
+          position: { x, y },
+          data: {
+            label: block?.label ?? type,
+            image: null,
+            params: {},
+            onParamChange: (params: Record<string, number | string>) => {
+              setNodes((nds) =>
+                nds.map((n) =>
+                  n.id === id ? { ...n, data: { ...n.data, params } } : n
+                )
+              );
+            },
+            onProcess: (image: GrayscaleImage) => handleNodeProcess(id, image),
+          },
+        };
+        setNodes((nds) => [...nds, newNode]);
+        ids[type + id] = id;
+        return id;
+      };
+
+      const connect = (src: string, tgt: string, sh?: string, th?: string) => {
+        const e = makeEdge(src, tgt, sh, th);
+        setEdges((eds) => {
+          const next = [...eds, e];
+          edgesRef.current = next;
+          return next;
+        });
+      };
+
+      switch (layout) {
+        case "basic": {
+          const n1 = add("pgmLoad", 20, 20);
+          const n2 = add("display", 320, 20);
+          const n3 = add("pgmSave", 620, 20);
+          connect(n1, n2);
+          connect(n2, n3);
+          break;
+        }
+        case "brightness": {
+          const n1 = add("pgmLoad", 20, 20);
+          const n2 = add("display", 320, 20);
+          const n3 = add("brightness", 320, 280);
+          const n4 = add("display", 620, 280);
+          connect(n1, n2);
+          connect(n2, n3);
+          connect(n3, n4);
+          break;
+        }
+        case "edge": {
+          const n1 = add("pgmLoad", 20, 20);
+          const n2 = add("convolution", 320, 20);
+          const n3 = add("display", 620, 20);
+          connect(n1, n2);
+          connect(n2, n3);
+          setTimeout(() => {
+            setNodes((nds) =>
+              nds.map((n) =>
+                n.id === n2
+                  ? { ...n, data: { ...n.data, params: { ...n.data.params, mask: "Laplacian" } } }
+                  : n
+              )
+            );
+          }, 0);
+          break;
+        }
+        case "morphology": {
+          const n1 = add("pgmLoad", 20, 20);
+          const n2 = add("morphology", 320, 20);
+          const n3 = add("morphology", 620, 20);
+          const n4 = add("display", 920, 20);
+          connect(n1, n2);
+          connect(n2, n3);
+          connect(n3, n4);
+          break;
+        }
+        case "compare": {
+          const n1 = add("pgmLoad", 20, 20);
+          const n2 = add("pgmLoad", 20, 280);
+          const n3 = add("diff", 320, 150);
+          const n4 = add("display", 620, 150);
+          connect(n1, n3, "out", "in-a");
+          connect(n2, n3, "out", "in-b");
+          connect(n3, n4);
+          break;
+        }
+      }
+
+      setTimeout(() => {
+        reactFlowRef.current?.fitView({ padding: 0.2, duration: 500 });
+      }, 100);
+    },
+    [setNodes, setEdges, handleNodeProcess]
   );
 
   const onDragOver = useCallback((e: DragEvent) => {
@@ -264,7 +451,6 @@ export default function App() {
     const currentEdges = edgesRef.current;
     if (currentNodes.length === 0) return;
 
-    // Compute levels via BFS from sources
     const levels: Record<string, number> = {};
     const inDegree: Record<string, number> = {};
 
@@ -287,16 +473,12 @@ export default function App() {
       const outgoing = currentEdges.filter((e: any) => e.source === id);
       outgoing.forEach((e: any) => {
         const targetId = e.target;
-        levels[targetId] = Math.max(
-          levels[targetId],
-          levels[id] + 1
-        );
+        levels[targetId] = Math.max(levels[targetId], levels[id] + 1);
         inDegree[targetId]--;
         if (inDegree[targetId] === 0) queue.push(targetId);
       });
     }
 
-    // Group by level
     const levelGroups: Record<number, string[]> = {};
     Object.entries(levels).forEach(([id, lvl]) => {
       if (!levelGroups[lvl]) levelGroups[lvl] = [];
@@ -322,7 +504,6 @@ export default function App() {
       })
     );
 
-    // Re-fit view after layout
     setTimeout(() => {
       reactFlowRef.current?.fitView({ padding: 0.2, duration: 500 });
     }, 50);
@@ -355,30 +536,34 @@ export default function App() {
           </div>
         ))}
       </aside>
+
       <main className="canvas-area">
         <div className="toolbar">
-          <input
-            ref={importInputRef}
-            type="file"
-            accept=".json"
-            onChange={importFlow}
-            style={{ display: "none" }}
-          />
-          <button className="toolbar-btn" onClick={clearAll}>
-            Clear
-          </button>
-          <button className="toolbar-btn" onClick={autoLayout}>
-            Organize
-          </button>
-          <button
-            className="toolbar-btn"
-            onClick={() => importInputRef.current?.click()}
-          >
-            Import JSON
-          </button>
-          <button className="toolbar-btn" onClick={exportFlow}>
-            Export JSON
-          </button>
+          <div className="toolbar-title">PSE-Image</div>
+          <div className="toolbar-actions">
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".json"
+              onChange={importFlow}
+              style={{ display: "none" }}
+            />
+            <button className="toolbar-btn" onClick={clearAll}>
+              Clear
+            </button>
+            <button className="toolbar-btn" onClick={autoLayout}>
+              Organize
+            </button>
+            <button
+              className="toolbar-btn"
+              onClick={() => importInputRef.current?.click()}
+            >
+              Import JSON
+            </button>
+            <button className="toolbar-btn" onClick={exportFlow}>
+              Export JSON
+            </button>
+          </div>
         </div>
         <div className="canvas-flow">
           <ReactFlow
@@ -401,6 +586,40 @@ export default function App() {
           </ReactFlow>
         </div>
       </main>
+
+      <aside className="sidebar-right">
+        <div className="sidebar-section">
+          <h3>Sample Images</h3>
+          {SAMPLE_IMAGES.map((img) => (
+            <button
+              key={img.name}
+              className="sidebar-block"
+              onClick={() => loadSampleImage(img.file)}
+            >
+              {img.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="sidebar-section">
+          <h3>Layouts</h3>
+          <button className="sidebar-block" onClick={() => applyLayout("basic")}>
+            Basic
+          </button>
+          <button className="sidebar-block" onClick={() => applyLayout("brightness")}>
+            Brightness
+          </button>
+          <button className="sidebar-block" onClick={() => applyLayout("edge")}>
+            Edge Detection
+          </button>
+          <button className="sidebar-block" onClick={() => applyLayout("morphology")}>
+            Morphology
+          </button>
+          <button className="sidebar-block" onClick={() => applyLayout("compare")}>
+            Compare
+          </button>
+        </div>
+      </aside>
     </div>
   );
 }

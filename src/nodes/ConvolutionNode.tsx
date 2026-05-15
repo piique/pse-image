@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { convolve, median, PREDEFINED_MASKS } from "../core/localOps";
 import type { GrayscaleImage } from "../core/Image";
@@ -9,6 +10,35 @@ export default function ConvolutionNode({ data }: NodeProps) {
   const selected = (data.params?.mask as string) ?? "Mean 3x3";
   const customSize = (data.params?.customSize as number) ?? 3;
   const customWeights = (data.params?.customWeights as string) ?? "";
+
+  const onProcessRef = useRef(data.onProcess);
+  onProcessRef.current = data.onProcess;
+
+  useEffect(() => {
+    if (!image || !onProcessRef.current) return;
+    let result: GrayscaleImage;
+    if (selected === "Median 3x3") {
+      result = median(image, 3);
+    } else if (selected === "Custom") {
+      const mask: number[][] = [];
+      const size = customSize;
+      const weights = customWeights
+        .split(/[\s,]+/)
+        .map(Number)
+        .filter((n) => !isNaN(n));
+      if (weights.length !== size * size) {
+        alert(`Expected ${size * size} weights, got ${weights.length}`);
+        return;
+      }
+      for (let i = 0; i < size; i++) {
+        mask.push(weights.slice(i * size, (i + 1) * size));
+      }
+      result = convolve(image, mask);
+    } else {
+      result = convolve(image, PREDEFINED_MASKS[selected]);
+    }
+    onProcessRef.current(result);
+  }, [image, selected, customSize, customWeights]);
 
   return (
     <div className="custom-node">
@@ -57,33 +87,6 @@ export default function ConvolutionNode({ data }: NodeProps) {
             />
           </>
         )}
-        <button onClick={() => {
-          if (!image || !data.onProcess) return;
-          let result: GrayscaleImage;
-          if (selected === "Median 3x3") {
-            result = median(image, 3);
-          } else if (selected === "Custom") {
-            const mask: number[][] = [];
-            const size = customSize;
-            const weights = customWeights
-              .split(/[\s,]+/)
-              .map(Number)
-              .filter((n) => !isNaN(n));
-            if (weights.length !== size * size) {
-              alert(`Expected ${size * size} weights, got ${weights.length}`);
-              return;
-            }
-            for (let i = 0; i < size; i++) {
-              mask.push(weights.slice(i * size, (i + 1) * size));
-            }
-            result = convolve(image, mask);
-          } else {
-            result = convolve(image, PREDEFINED_MASKS[selected]);
-          }
-          data.onProcess(result);
-        }} disabled={!image}>
-          Apply
-        </button>
         <Handle type="source" position={Position.Right} id="out" />
       </div>
     </div>

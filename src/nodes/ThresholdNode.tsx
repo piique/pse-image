@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { threshold } from "../core/pointOps";
 import type { GrayscaleImage } from "../core/Image";
@@ -5,6 +6,15 @@ import type { GrayscaleImage } from "../core/Image";
 export default function ThresholdNode({ data }: NodeProps) {
   const image = data.image as GrayscaleImage | null;
   const level = (data.params?.level as number) ?? 128;
+
+  const onProcessRef = useRef(data.onProcess);
+  onProcessRef.current = data.onProcess;
+
+  useEffect(() => {
+    if (!image || !onProcessRef.current) return;
+    const result = threshold(image, level);
+    onProcessRef.current(result);
+  }, [image, level]);
 
   return (
     <div className="custom-node">
@@ -25,12 +35,6 @@ export default function ThresholdNode({ data }: NodeProps) {
             }}
           />
         </label>
-        <button onClick={() => {
-          if (!image || !data.onProcess) return;
-          data.onProcess(threshold(image, level));
-        }} disabled={!image}>
-          Apply
-        </button>
         <Handle type="source" position={Position.Right} id="out" />
       </div>
     </div>
