@@ -61,7 +61,7 @@ describe("PGMWriter", () => {
   test("writes P2 with correct line wrapping at 70 characters", () => {
     const data = new Uint8Array(20).map((_, i) => i * 13);
     const img = new GrayscaleImage(20, 1, data);
-    const output = writePGM(img, "P2");
+    const output = writePGM(img, "P2") as string;
     const lines = output.split("\n");
     for (let i = 2; i < lines.length; i++) {
       expect(lines[i].length).toBeLessThanOrEqual(70);

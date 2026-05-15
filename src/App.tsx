@@ -1,122 +1,120 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useCallback, useRef, type DragEvent } from "react";
+import ReactFlow, {
+  type Node,
+  type Connection,
+  type ReactFlowInstance,
+  type Edge,
+  Controls,
+  Background,
+  useNodesState,
+  useEdgesState,
+} from "reactflow";
+import "reactflow/dist/style.css";
+import { nextId } from "./store";
+import PGMLoadNode from "./nodes/PGMLoadNode";
+import DisplayNode from "./nodes/DisplayNode";
+import PGMSaveNode from "./nodes/PGMSaveNode";
 
-function App() {
-  const [count, setCount] = useState(0)
+const nodeTypes = {
+  pgmLoad: PGMLoadNode,
+  display: DisplayNode,
+  pgmSave: PGMSaveNode,
+};
+
+const blockPalette = [
+  { type: "pgmLoad", label: "PGM Load" },
+  { type: "display", label: "Display" },
+  { type: "pgmSave", label: "PGM Save" },
+];
+
+export default function App() {
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const reactFlowRef = useRef<ReactFlowInstance | null>(null);
+
+  const onConnect = useCallback(
+    (connection: Connection) => {
+      setEdges((eds) => [
+        ...eds,
+        {
+          id: `e-${connection.source}-${connection.target}`,
+          source: connection.source!,
+          target: connection.target!,
+          sourceHandle: connection.sourceHandle ?? undefined,
+          targetHandle: connection.targetHandle ?? undefined,
+        },
+      ]);
+    },
+    [setEdges]
+  );
+
+  const onDragOver = useCallback((e: DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  }, []);
+
+  const onDrop = useCallback(
+    (e: DragEvent) => {
+      e.preventDefault();
+      const type = e.dataTransfer.getData("application/reactflow");
+      if (!type || !reactFlowRef.current) return;
+
+      const position = reactFlowRef.current.screenToFlowPosition({
+        x: e.clientX,
+        y: e.clientY,
+      });
+
+      const block = blockPalette.find((b) => b.type === type);
+      const newNode: Node = {
+        id: nextId(type),
+        type,
+        position,
+        data: { label: block?.label ?? type, image: null, params: {} },
+      };
+      setNodes((nds) => [...nds, newNode]);
+    },
+    [setNodes]
+  );
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+    <div className="app-layout">
+      <aside className="sidebar">
+        <h2>Blocks</h2>
+        {blockPalette.map((block) => (
+          <div
+            key={block.type}
+            className="sidebar-block"
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData("application/reactflow", block.type);
+              e.dataTransfer.effectAllowed = "move";
+            }}
+          >
+            {block.label}
+          </div>
+        ))}
+      </aside>
+      <main className="canvas-area">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          onInit={(instance) => {
+            reactFlowRef.current = instance;
+          }}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onEdgesDelete={() => true}
+          onConnect={onConnect}
+          deleteKeyCode={["Backspace", "Delete"]}
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+          nodeTypes={nodeTypes}
+          fitView
         >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          <Controls />
+          <Background />
+        </ReactFlow>
+      </main>
+    </div>
+  );
 }
-
-export default App
