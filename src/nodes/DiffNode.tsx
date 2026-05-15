@@ -6,15 +6,14 @@ import { useStore } from "../store";
 
 export default function DiffNode({ data }: NodeProps) {
   const images = useStore((s) => s.images);
-  const imageA = (data.image as GrayscaleImage) ?? null;
-
-  const sourceBNode = data.params?.sourceB as string | undefined;
-  const imageB = sourceBNode ? (images[sourceBNode] ?? null) : null;
+  const imageA = data.image as GrayscaleImage | null;
+  const sourceBId = data.params?.diffSourceB as string | undefined;
+  const imageB = sourceBId ? (images[sourceBId] ?? null) : null;
 
   const onProcess = useCallback(() => {
     if (!imageA || !imageB || !data.onProcess) return;
     try {
-      const result = imageDiff(imageA, imageB);
+      const result = imageDiff(imageA, imageB!);
       data.onProcess(result);
     } catch (err) {
       alert((err as Error).message);
@@ -28,8 +27,8 @@ export default function DiffNode({ data }: NodeProps) {
         <Handle type="target" position={Position.Left} id="in-a" style={{ top: "30%" }} />
         <Handle type="target" position={Position.Left} id="in-b" style={{ top: "70%" }} />
         <div className="handle-labels">
-          <span className="handle-label">A</span>
-          <span className="handle-label">B</span>
+          <span className="handle-label">A {imageA ? "✓" : "—"}</span>
+          <span className="handle-label">B {imageB ? "✓" : "—"}</span>
         </div>
         <button onClick={onProcess} disabled={!imageA || !imageB}>
           Apply

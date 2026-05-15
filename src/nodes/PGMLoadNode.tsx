@@ -11,20 +11,13 @@ export default memo(function PGMLoadNode({ data }: NodeProps) {
       if (!file) return;
       const buffer = await file.arrayBuffer();
       const bytes = new Uint8Array(buffer);
-      let image;
       try {
-        const text = new TextDecoder().decode(bytes);
-        image = readPGM(text);
-      } catch {
-        try {
-          image = readPGM(bytes);
-        } catch (err) {
-          alert("Failed to read PGM: " + (err as Error).message);
-          return;
+        const image = readPGM(bytes);
+        if (data.onProcess) {
+          data.onProcess(image);
         }
-      }
-      if (data.onProcess) {
-        data.onProcess(image);
+      } catch (err) {
+        alert("Failed to read PGM: " + (err as Error).message);
       }
     },
     [data]

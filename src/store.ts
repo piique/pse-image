@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { GrayscaleImage } from "./core/Image";
+import type { GrayscaleImage } from "./core/Image";
 
 export type ImageStore = {
   images: Record<string, GrayscaleImage | null>;

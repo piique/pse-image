@@ -3,7 +3,6 @@ import ReactFlow, {
   type Node,
   type Connection,
   type ReactFlowInstance,
-  type Edge,
   Controls,
   Background,
   useNodesState,
@@ -49,38 +48,90 @@ const blockPalette = [
   { type: "diff", label: "Diff", group: "Analysis" },
 ];
 
+const PASSTHROUGH_TYPES = new Set(["display", "histogram", "pgmSave"]);
+
 export default function App() {
-  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState([] as any);
+  const [edges, setEdges, onEdgesChange] = useEdgesState([] as any);
   const setImage = useStore((s) => s.setImage);
   const reactFlowRef = useRef<ReactFlowInstance | null>(null);
+  const edgesRef = useRef(edges);
+  edgesRef.current = edges;
+  const nodesRef = useRef(nodes);
+  nodesRef.current = nodes;
 
-  const handleNodeProcess = useCallback(
-    (nodeId: string, image: GrayscaleImage) => {
-      setImage(nodeId, image);
-      setNodes((nds) =>
-        nds.map((n) =>
-          n.id === nodeId ? { ...n, data: { ...n.data, image } } : n
-        )
-      );
+  const propagateImage = useCallback(
+    (sourceId: string, image: GrayscaleImage, visited: Set<string>) => {
+      if (visited.has(sourceId)) return;
+      visited.add(sourceId);
+
+      setImage(sourceId, image);
+
+      const currentEdges = edgesRef.current;
+      const downstream = currentEdges.filter((e) => e.source === sourceId);
+
+      for (const edge of downstream) {
+        const targetHandle = edge.targetHandle ?? "in";
+        const targetId = edge.target;
+
+        if (targetHandle === "in-b") {
+          setNodes((nds) =>
+            nds.map((n) => {
+              if (n.id !== targetId) return n;
+              const d = { ...n.data } as Record<string, unknown>;
+              const p = { ...((d.params as Record<string, unknown>) ?? {}) };
+              p.diffSourceB = edge.source;
+              d.params = p;
+              return { ...n, data: d };
+            })
+          );
+        } else {
+          setNodes((nds) =>
+            nds.map((n) => {
+              if (n.id !== targetId) return n;
+              return { ...n, data: { ...n.data, image } };
+            })
+          );
+        }
+
+        const currentNodes = nodesRef.current;
+        const targetNode = currentNodes.find((n) => n.id === targetId);
+        if (targetNode && PASSTHROUGH_TYPES.has(targetNode.type ?? "")) {
+          propagateImage(targetId, image, visited);
+        }
+      }
     },
     [setImage, setNodes]
   );
 
+  const handleNodeProcess = useCallback(
+    (nodeId: string, image: GrayscaleImage) => {
+      propagateImage(nodeId, image, new Set());
+    },
+    [propagateImage]
+  );
+
   const onConnect = useCallback(
     (connection: Connection) => {
-      setEdges((eds) => [
-        ...eds,
-        {
-          id: `e-${connection.source}-${connection.sourceHandle ?? "out"}-${connection.target}-${connection.targetHandle ?? "in"}`,
-          source: connection.source!,
-          target: connection.target!,
-          sourceHandle: connection.sourceHandle ?? undefined,
-          targetHandle: connection.targetHandle ?? undefined,
-        },
-      ]);
+      const newEdge = {
+        id: `e-${connection.source}-${connection.sourceHandle ?? "out"}-${connection.target}-${connection.targetHandle ?? "in"}`,
+        source: connection.source!,
+        target: connection.target!,
+        sourceHandle: connection.sourceHandle ?? undefined,
+        targetHandle: connection.targetHandle ?? undefined,
+      };
+      setEdges((eds) => {
+        const next = [...eds, newEdge];
+        edgesRef.current = next;
+        return next;
+      });
+
+      const srcImg = useStore.getState().images[connection.source!];
+      if (srcImg) {
+        propagateImage(connection.source!, srcImg, new Set());
+      }
     },
-    [setEdges]
+    [setEdges, propagateImage]
   );
 
   const onDragOver = useCallback((e: DragEvent) => {
@@ -166,7 +217,6 @@ export default function App() {
           nodeTypes={nodeTypes}
           deleteKeyCode={["Backspace", "Delete"]}
           noDragClassName="nodrag"
-          fitView
         >
           <Controls />
           <Background />
