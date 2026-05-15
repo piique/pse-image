@@ -51,6 +51,10 @@ export default memo(function PGMLoadNode({ data }: NodeProps) {
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".pgm")) {
+        alert("Only PGM files are supported (.pgm extension required).");
+        return;
+      }
       const buffer = await file.arrayBuffer();
       const bytes = new Uint8Array(buffer);
       try {
