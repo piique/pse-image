@@ -10,27 +10,56 @@ import ReactFlow, {
   useEdgesState,
 } from "reactflow";
 import "reactflow/dist/style.css";
-import { nextId } from "./store";
+import { nextId, useStore } from "./store";
+import type { GrayscaleImage } from "./core/Image";
 import PGMLoadNode from "./nodes/PGMLoadNode";
 import DisplayNode from "./nodes/DisplayNode";
 import PGMSaveNode from "./nodes/PGMSaveNode";
+import BrightnessNode from "./nodes/BrightnessNode";
+import ThresholdNode from "./nodes/ThresholdNode";
+import ComplementNode from "./nodes/ComplementNode";
+import ConvolutionNode from "./nodes/ConvolutionNode";
+import HistogramNode from "./nodes/HistogramNode";
 
 const nodeTypes = {
   pgmLoad: PGMLoadNode,
   display: DisplayNode,
   pgmSave: PGMSaveNode,
+  brightness: BrightnessNode,
+  threshold: ThresholdNode,
+  complement: ComplementNode,
+  convolution: ConvolutionNode,
+  histogram: HistogramNode,
 };
 
 const blockPalette = [
-  { type: "pgmLoad", label: "PGM Load" },
-  { type: "display", label: "Display" },
-  { type: "pgmSave", label: "PGM Save" },
+  { type: "pgmLoad", label: "PGM Load", group: "Interface" },
+  { type: "display", label: "Display", group: "Interface" },
+  { type: "pgmSave", label: "PGM Save", group: "Interface" },
+  { type: "brightness", label: "Brightness", group: "Point Ops" },
+  { type: "threshold", label: "Threshold", group: "Point Ops" },
+  { type: "complement", label: "Complement", group: "Point Ops" },
+  { type: "convolution", label: "Convolution", group: "Local Ops" },
+  { type: "histogram", label: "Histogram", group: "Analysis" },
 ];
 
 export default function App() {
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const setImage = useStore((s) => s.setImage);
   const reactFlowRef = useRef<ReactFlowInstance | null>(null);
+
+  const handleNodeProcess = useCallback(
+    (nodeId: string, image: GrayscaleImage) => {
+      setImage(nodeId, image);
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === nodeId ? { ...n, data: { ...n.data, image } } : n
+        )
+      );
+    },
+    [setImage, setNodes]
+  );
 
   const onConnect = useCallback(
     (connection: Connection) => {
@@ -65,32 +94,54 @@ export default function App() {
       });
 
       const block = blockPalette.find((b) => b.type === type);
+      const id = nextId(type);
       const newNode: Node = {
-        id: nextId(type),
+        id,
         type,
         position,
-        data: { label: block?.label ?? type, image: null, params: {} },
+        data: {
+          label: block?.label ?? type,
+          image: null,
+          params: {},
+          onParamChange: (params: Record<string, number | string>) => {
+            setNodes((nds) =>
+              nds.map((n) =>
+                n.id === id ? { ...n, data: { ...n.data, params } } : n
+              )
+            );
+          },
+          onProcess: (image: GrayscaleImage) => handleNodeProcess(id, image),
+        },
       };
       setNodes((nds) => [...nds, newNode]);
     },
-    [setNodes]
+    [setNodes, handleNodeProcess]
   );
+
+  const groups = Array.from(new Set(blockPalette.map((b) => b.group)));
 
   return (
     <div className="app-layout">
       <aside className="sidebar">
         <h2>Blocks</h2>
-        {blockPalette.map((block) => (
-          <div
-            key={block.type}
-            className="sidebar-block"
-            draggable
-            onDragStart={(e) => {
-              e.dataTransfer.setData("application/reactflow", block.type);
-              e.dataTransfer.effectAllowed = "move";
-            }}
-          >
-            {block.label}
+        {groups.map((group) => (
+          <div key={group} className="sidebar-group">
+            <h3 className="sidebar-group-title">{group}</h3>
+            {blockPalette
+              .filter((b) => b.group === group)
+              .map((block) => (
+                <div
+                  key={block.type}
+                  className="sidebar-block"
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("application/reactflow", block.type);
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                >
+                  {block.label}
+                </div>
+              ))}
           </div>
         ))}
       </aside>
@@ -103,12 +154,12 @@ export default function App() {
           }}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
-          onEdgesDelete={() => true}
           onConnect={onConnect}
-          deleteKeyCode={["Backspace", "Delete"]}
           onDragOver={onDragOver}
           onDrop={onDrop}
           nodeTypes={nodeTypes}
+          deleteKeyCode={["Backspace", "Delete"]}
+          noDragClassName="nodrag"
           fitView
         >
           <Controls />

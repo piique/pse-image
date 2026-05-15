@@ -1,11 +1,9 @@
 import { memo, useCallback, useRef } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { readPGM } from "../core/PGMReader";
-import { useStore } from "../store";
 
-export default memo(function PGMLoadNode({ id, data }: NodeProps) {
+export default memo(function PGMLoadNode({ data }: NodeProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const setImage = useStore((s) => s.setImage);
 
   const onFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -13,20 +11,23 @@ export default memo(function PGMLoadNode({ id, data }: NodeProps) {
       if (!file) return;
       const buffer = await file.arrayBuffer();
       const bytes = new Uint8Array(buffer);
+      let image;
       try {
         const text = new TextDecoder().decode(bytes);
-        const image = readPGM(text);
-        setImage(id, image);
+        image = readPGM(text);
       } catch {
         try {
-          const image = readPGM(bytes);
-          setImage(id, image);
+          image = readPGM(bytes);
         } catch (err) {
           alert("Failed to read PGM: " + (err as Error).message);
+          return;
         }
       }
+      if (data.onProcess) {
+        data.onProcess(image);
+      }
     },
-    [id, setImage]
+    [data]
   );
 
   return (

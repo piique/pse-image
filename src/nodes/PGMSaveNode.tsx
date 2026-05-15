@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useCallback } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { GrayscaleImage } from "../core/Image";
 import { writePGM } from "../core/PGMWriter";
@@ -6,7 +6,7 @@ import { writePGM } from "../core/PGMWriter";
 export default memo(function PGMSaveNode({ data }: NodeProps) {
   const image = data.image as GrayscaleImage | null;
 
-  const onSave = () => {
+  const onSave = useCallback(() => {
     if (!image) {
       alert("No image to save");
       return;
@@ -19,7 +19,7 @@ export default memo(function PGMSaveNode({ data }: NodeProps) {
     a.download = "image.pgm";
     a.click();
     URL.revokeObjectURL(url);
-  };
+  }, [image]);
 
   return (
     <div className="custom-node save-node">
