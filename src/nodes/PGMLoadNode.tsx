@@ -1,9 +1,51 @@
-import { memo, useCallback, useRef } from "react";
+import { memo, useCallback, useRef, useEffect } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { readPGM } from "../core/PGMReader";
+import type { GrayscaleImage } from "../core/Image";
+
+function MiniCanvas({ image }: { image: GrayscaleImage | null }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !image) return;
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const imgData = ctx.createImageData(image.width, image.height);
+    for (let y = 0; y < image.height; y++) {
+      for (let x = 0; x < image.width; x++) {
+        const val = image.getPixel(x, y);
+        const idx = (y * image.width + x) * 4;
+        imgData.data[idx] = val;
+        imgData.data[idx + 1] = val;
+        imgData.data[idx + 2] = val;
+        imgData.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }, [image]);
+
+  if (!image) return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        maxWidth: 120,
+        maxHeight: 80,
+        imageRendering: "pixelated",
+        borderRadius: 4,
+        marginTop: 4,
+      }}
+    />
+  );
+}
 
 export default memo(function PGMLoadNode({ data }: NodeProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const image = data.image as GrayscaleImage | null;
 
   const onFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -35,8 +77,9 @@ export default memo(function PGMLoadNode({ data }: NodeProps) {
           style={{ display: "none" }}
         />
         <button onClick={() => inputRef.current?.click()}>
-          Load PGM
+          {image ? "Loaded" : "Load PGM"}
         </button>
+        <MiniCanvas image={image} />
         <Handle type="source" position={Position.Right} id="out" />
       </div>
     </div>
