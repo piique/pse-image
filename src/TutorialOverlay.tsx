@@ -26,16 +26,28 @@ export default function TutorialOverlay({
       height: rect.height + pad * 2,
     });
 
-    // Place tooltip below or above the highlighted element
+    // Place tooltip below or above the element; if neither fits (tall elements),
+    // fall back to centered in the viewport so it's never off-screen.
     const tooltipW = 360;
     const tooltipH = 140;
+    const margin = 16;
     const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
     let left = rect.left + rect.width / 2 - tooltipW / 2;
-    let top = rect.bottom + 16;
-    if (top + tooltipH > window.innerHeight - 16) {
-      top = rect.top - tooltipH - 16;
+    let top = rect.bottom + margin;
+
+    // No room below — try above
+    if (top + tooltipH > vh - margin) {
+      top = rect.top - tooltipH - margin;
     }
-    left = Math.max(16, Math.min(left, vw - tooltipW - 16));
+
+    // No room above either (element is tall) — center vertically
+    if (top < margin) {
+      top = Math.max(margin, (vh - tooltipH) / 2);
+    }
+
+    left = Math.max(margin, Math.min(left, vw - tooltipW - margin));
     setTooltipPos({ x: left, y: top });
   }, [step]);
 
