@@ -2,13 +2,14 @@ import { memo, useCallback } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { GrayscaleImage } from "../core/Image";
 import { writePGM } from "../core/PGMWriter";
+import { useToastStore } from "../toastStore";
 
 export default memo(function PGMSaveNode({ data }: NodeProps) {
   const image = data.image as GrayscaleImage | null;
 
   const onSave = useCallback(() => {
     if (!image) {
-      alert("No image to save");
+      useToastStore.getState().show("No image to save");
       return;
     }
     const output = writePGM(image, "P5");

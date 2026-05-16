@@ -3,6 +3,7 @@ import { Handle, Position, type NodeProps } from "reactflow";
 import { imageDiff } from "../core/imageDiff";
 import type { GrayscaleImage } from "../core/Image";
 import { useStore } from "../store";
+import { useToastStore } from "../toastStore";
 
 export default function DiffNode({ data }: NodeProps) {
   const images = useStore((s) => s.images);
@@ -19,7 +20,7 @@ export default function DiffNode({ data }: NodeProps) {
       const result = imageDiff(imageA, imageB!);
       onProcessRef.current(result);
     } catch (err) {
-      alert((err as Error).message);
+        useToastStore.getState().show((err as Error).message);
     }
   }, [imageA, imageB]);
 

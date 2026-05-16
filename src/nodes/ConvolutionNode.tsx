@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { convolve, median, PREDEFINED_MASKS } from "../core/localOps";
 import type { GrayscaleImage } from "../core/Image";
+import { useToastStore } from "../toastStore";
 
 const MASK_OPTIONS = [...Object.keys(PREDEFINED_MASKS), "Median 3x3", "Custom"];
 
@@ -27,7 +28,7 @@ export default function ConvolutionNode({ data }: NodeProps) {
         .map(Number)
         .filter((n) => !isNaN(n));
       if (weights.length !== size * size) {
-        alert(`Expected ${size * size} weights, got ${weights.length}`);
+        useToastStore.getState().show(`Expected ${size * size} weights, got ${weights.length}`);
         return;
       }
       for (let i = 0; i < size; i++) {

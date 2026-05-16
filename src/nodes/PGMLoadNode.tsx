@@ -2,6 +2,7 @@ import { memo, useCallback, useRef, useEffect } from "react";
 import { Handle, Position, type NodeProps } from "reactflow";
 import { readPGM } from "../core/PGMReader";
 import type { GrayscaleImage } from "../core/Image";
+import { useToastStore } from "../toastStore";
 
 function MiniCanvas({ image }: { image: GrayscaleImage | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -52,7 +53,7 @@ export default memo(function PGMLoadNode({ data }: NodeProps) {
       const file = e.target.files?.[0];
       if (!file) return;
       if (!file.name.toLowerCase().endsWith(".pgm")) {
-        alert("Only PGM files are supported (.pgm extension required).");
+        useToastStore.getState().show("Only PGM files are supported (.pgm extension required).");
         return;
       }
       const buffer = await file.arrayBuffer();
@@ -63,7 +64,7 @@ export default memo(function PGMLoadNode({ data }: NodeProps) {
           data.onProcess(image);
         }
       } catch (err) {
-        alert("Failed to read PGM: " + (err as Error).message);
+        useToastStore.getState().show("Failed to read PGM: " + (err as Error).message);
       }
     },
     [data]

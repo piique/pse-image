@@ -12,7 +12,9 @@ import "reactflow/dist/style.css";
 import { nextId, useStore } from "./store";
 import { GrayscaleImage } from "./core/Image";
 import { readPGM } from "./core/PGMReader";
+import { useToastStore } from "./toastStore";
 import TutorialOverlay from "./TutorialOverlay";
+import Toast from "./Toast";
 import PGMLoadNode from "./nodes/PGMLoadNode";
 import DisplayNode from "./nodes/DisplayNode";
 import PGMSaveNode from "./nodes/PGMSaveNode";
@@ -179,7 +181,7 @@ export default function App() {
     (connection: Connection) => {
       const existing = edgesRef.current.filter((e) => e.target === connection.target);
       if (existing.length > 0) {
-        alert("Each node can only have one input. Disconnect the existing edge first.");
+        useToastStore.getState().show("Each node can only have one input. Disconnect the existing edge first.");
         return;
       }
       addEdge(
@@ -202,7 +204,7 @@ export default function App() {
         const id = createNode("pgmLoad", position);
         setTimeout(() => handleNodeProcess(id, image), 50);
       } catch (err) {
-        alert("Failed to load sample: " + (err as Error).message);
+        useToastStore.getState().show("Failed to load sample: " + (err as Error).message);
       }
     },
     [createNode, handleNodeProcess]
@@ -495,7 +497,7 @@ export default function App() {
         try {
           const data = JSON.parse(ev.target?.result as string);
           if (!data.nodes || !data.edges) {
-            alert("Invalid flow file");
+            useToastStore.getState().show("Invalid flow file");
             return;
           }
           if (data.images) {
@@ -539,7 +541,7 @@ export default function App() {
             reactFlowRef.current?.fitView({ padding: 0.2, duration: 500 });
           }, 50);
         } catch {
-          alert("Failed to parse flow file");
+          useToastStore.getState().show("Failed to parse flow file");
         }
       };
       reader.readAsText(file);
@@ -619,6 +621,7 @@ export default function App() {
       {showTutorial && (
         <TutorialOverlay onClose={() => setShowTutorial(false)} />
       )}
+      <Toast />
       <aside className="sidebar">
         <h2>Blocks</h2>
         {groups.map((group) => (
