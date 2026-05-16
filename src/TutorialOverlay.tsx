@@ -3,10 +3,8 @@ import { TUTORIAL_STEPS } from "./tutorialSteps";
 
 export default function TutorialOverlay({
   onClose,
-  onStartDemo,
 }: {
   onClose: () => void;
-  onStartDemo?: () => void;
 }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [highlight, setHighlight] = useState({ left: 0, top: 0, width: 0, height: 0 });
@@ -95,11 +93,6 @@ export default function TutorialOverlay({
           <button className="tutorial-btn" onClick={prev} disabled={stepIndex === 0}>
             Back
           </button>
-          {stepIndex === 0 && onStartDemo && (
-            <button className="tutorial-btn accent" onClick={onStartDemo}>
-              Start Demo
-            </button>
-          )}
           <button className="tutorial-btn primary" onClick={next}>
             {stepIndex === TUTORIAL_STEPS.length - 1 ? "Finish" : "Next"}
           </button>

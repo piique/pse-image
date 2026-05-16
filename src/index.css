@@ -388,28 +388,3 @@ body {
   background: #f9e2af;
 }
 
-/* Demo cursor */
-.demo-cursor {
-  position: fixed;
-  z-index: 2000;
-  pointer-events: none;
-  transition: left 0.8s ease, top 0.8s ease;
-}
-
-.demo-cursor-pointer {
-  font-size: 20px;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
-}
-
-.demo-cursor-label {
-  background: #1e1e2e;
-  color: #cdd6f4;
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-size: 11px;
-  white-space: nowrap;
-  margin-left: 20px;
-  margin-top: -8px;
-  border: 1px solid #45475a;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-}

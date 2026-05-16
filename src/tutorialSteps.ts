@@ -9,7 +9,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "welcome",
     title: "Welcome to PSE-Image",
-    text: "This is a visual Problem-Solving Environment for image processing. Click 'Start Demo' to see a live example, or 'Next' to read the guide.",
+    text: "This is a visual Problem-Solving Environment for image processing. Click 'Next' to read the guide.",
     highlight: ".toolbar-title",
   },
   {
