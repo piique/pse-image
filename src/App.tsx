@@ -202,25 +202,31 @@ export default function App() {
     [addEdge]
   );
 
-  const loadSampleImage = useCallback(
-    async (filename: string) => {
+  const loadSampleAt = useCallback(
+    async (filename: string, position: { x: number; y: number }) => {
       try {
         const res = await fetch(`/sample-images/${filename}`);
         const buffer = await res.arrayBuffer();
         const bytes = new Uint8Array(buffer);
         const image = readPGM(bytes);
-        const origin = reactFlowRef.current?.getViewport() ?? { x: 0, y: 0, zoom: 1 };
-        const id = createNode("pgmLoad", {
-          x: -origin.x / origin.zoom + 20,
-          y: -origin.y / origin.zoom + 20,
-        });
-        // Give React a tick to create the node, then set the image
+        const id = createNode("pgmLoad", position);
         setTimeout(() => handleNodeProcess(id, image), 50);
       } catch (err) {
         alert("Failed to load sample: " + (err as Error).message);
       }
     },
     [createNode, handleNodeProcess]
+  );
+
+  const loadSampleImage = useCallback(
+    async (filename: string) => {
+      const origin = reactFlowRef.current?.getViewport() ?? { x: 0, y: 0, zoom: 1 };
+      await loadSampleAt(filename, {
+        x: -origin.x / origin.zoom + 20,
+        y: -origin.y / origin.zoom + 20,
+      });
+    },
+    [loadSampleAt]
   );
 
   const applyLayout = useCallback(
@@ -340,13 +346,23 @@ export default function App() {
   const onDrop = useCallback(
     (e: DragEvent) => {
       e.preventDefault();
-      const type = e.dataTransfer.getData("application/reactflow");
-      if (!type || !reactFlowRef.current) return;
+      if (!reactFlowRef.current) return;
 
       const position = reactFlowRef.current.screenToFlowPosition({
         x: e.clientX,
         y: e.clientY,
       });
+
+      // Sample image drop
+      const sampleFile = e.dataTransfer.getData("pse-image/sample");
+      if (sampleFile) {
+        loadSampleAt(sampleFile, position);
+        return;
+      }
+
+      // Block type drop
+      const type = e.dataTransfer.getData("application/reactflow");
+      if (!type) return;
 
       const block = blockPalette.find((b) => b.type === type);
       const id = nextId(type);
@@ -370,7 +386,7 @@ export default function App() {
       };
       setNodes((nds) => [...nds, newNode]);
     },
-    [setNodes, handleNodeProcess]
+    [setNodes, handleNodeProcess, loadSampleAt]
   );
 
   // Toolbar actions
@@ -609,13 +625,18 @@ export default function App() {
         <div className="sidebar-section">
           <h3>Sample Images</h3>
           {SAMPLE_IMAGES.map((img) => (
-            <button
+            <div
               key={img.name}
               className="sidebar-block"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData("pse-image/sample", img.file);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
               onClick={() => loadSampleImage(img.file)}
             >
               {img.label}
-            </button>
+            </div>
           ))}
         </div>
 
