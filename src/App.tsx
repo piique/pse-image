@@ -293,6 +293,23 @@ export default function App() {
           break;
         }
         case "edge": {
+          const n1 = add("pgmLoad", 20, 20);
+          const n2 = add("convolution", 320, 20);
+          const n3 = add("display", 620, 20);
+          connect(n1, n2);
+          connect(n2, n3);
+          setTimeout(() => {
+            setNodes((nds) =>
+              nds.map((n) =>
+                n.id === n2
+                  ? { ...n, data: { ...n.data, params: { ...n.data.params, mask: "Laplacian" } } }
+                  : n
+              )
+            );
+          }, 0);
+          break;
+        }
+        case "edge-compare": {
           const l1 = add("pgmLoad", 20, 20);
           const d1 = add("display", 320, 20);
           const l2 = add("pgmLoad", 20, 280);
@@ -694,6 +711,9 @@ export default function App() {
           </button>
           <button className="sidebar-block" onClick={() => applyLayout("edge")}>
             Edge Detection
+          </button>
+          <button className="sidebar-block" onClick={() => applyLayout("edge-compare")}>
+            Edge Compare
           </button>
           <button className="sidebar-block" onClick={() => applyLayout("morphology")}>
             Morphology
