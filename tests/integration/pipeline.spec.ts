@@ -151,8 +151,10 @@ test.describe("PSE-Image Integration Tests", () => {
 
   /* ─── Toast replaces Alert ─── */
   test("toast appears instead of alert on invalid connection", async ({ page }) => {
+    const dialogMessages: string[] = [];
     page.on("dialog", async (dialog) => {
-      throw new Error(`Unexpected browser alert: ${dialog.message()}`);
+      dialogMessages.push(dialog.message());
+      await dialog.dismiss();
     });
 
     await page.click('.sidebar-right button:text-is("Basic")');
@@ -166,13 +168,16 @@ test.describe("PSE-Image Integration Tests", () => {
     const h2Box = await n2.locator('.react-flow__handle-left').boundingBox();
     if (!h1Box || !h2Box) return;
 
+    // Connect two nodes (allowed).
     await page.mouse.move(h1Box.x + h1Box.width / 2, h1Box.y + h1Box.height / 2);
     await page.mouse.down();
     await page.mouse.move(h2Box.x + h2Box.width / 2, h2Box.y + h2Box.height / 2);
     await page.mouse.up();
     await page.waitForTimeout(200);
 
-    // Verify no browser dialog fired and a toast never appears (since this connection is allowed).
+    // Connecting two unique nodes is always allowed — no dialog or toast should appear.
+    expect(dialogMessages).toHaveLength(0);
+    await expect(page.locator('.toast')).toHaveCount(0);
   });
 
   /* ─── Edge Compare Example ─── */
