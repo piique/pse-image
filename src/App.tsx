@@ -293,20 +293,42 @@ export default function App() {
           break;
         }
         case "edge": {
-          const n1 = add("pgmLoad", 20, 20);
-          const n2 = add("convolution", 320, 20);
-          const n3 = add("display", 620, 20);
-          connect(n1, n2);
-          connect(n2, n3);
+          const l1 = add("pgmLoad", 20, 20);
+          const d1 = add("display", 320, 20);
+          const l2 = add("pgmLoad", 20, 280);
+          const d2 = add("display", 320, 280);
+          const l3 = add("pgmLoad", 20, 540);
+          const d3 = add("display", 320, 540);
+          const conv = add("convolution", 620, 280);
+          const edgeDisplay = add("display", 920, 280);
+
+          connect(l1, d1);
+          connect(l2, d2);
+          connect(l3, d3);
+          connect(l2, conv);
+          connect(conv, edgeDisplay);
+
           setTimeout(() => {
             setNodes((nds) =>
               nds.map((n) =>
-                n.id === n2
+                n.id === conv
                   ? { ...n, data: { ...n.data, params: { ...n.data.params, mask: "Laplacian" } } }
                   : n
               )
             );
           }, 0);
+
+          setTimeout(() => {
+            Promise.all([
+              fetch("/sample-images/gradient_256x256.pgm").then((r) => r.arrayBuffer()),
+              fetch("/sample-images/circle_256x256.pgm").then((r) => r.arrayBuffer()),
+              fetch("/sample-images/checkerboard_128x128.pgm").then((r) => r.arrayBuffer()),
+            ]).then(([b1, b2, b3]) => {
+              handleNodeProcess(l1, readPGM(new Uint8Array(b1)));
+              handleNodeProcess(l2, readPGM(new Uint8Array(b2)));
+              handleNodeProcess(l3, readPGM(new Uint8Array(b3)));
+            });
+          }, 100);
           break;
         }
         case "morphology": {
