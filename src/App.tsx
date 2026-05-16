@@ -177,6 +177,11 @@ export default function App() {
 
   const onConnect = useCallback(
     (connection: Connection) => {
+      const existing = edgesRef.current.filter((e) => e.target === connection.target);
+      if (existing.length > 0) {
+        alert("Each node can only have one input. Disconnect the existing edge first.");
+        return;
+      }
       addEdge(
         connection.source!,
         connection.target!,
