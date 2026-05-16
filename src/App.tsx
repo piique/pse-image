@@ -310,25 +310,41 @@ export default function App() {
           break;
         }
         case "edge-compare": {
+          // Row 1: gradient
           const l1 = add("pgmLoad", 20, 20);
-          const d1 = add("display", 320, 20);
+          const d1a = add("display", 320, 20);
+          const c1 = add("convolution", 620, 20);
+          const d1b = add("display", 920, 20);
+
+          // Row 2: circle
           const l2 = add("pgmLoad", 20, 280);
-          const d2 = add("display", 320, 280);
+          const d2a = add("display", 320, 280);
+          const c2 = add("convolution", 620, 280);
+          const d2b = add("display", 920, 280);
+
+          // Row 3: checkerboard
           const l3 = add("pgmLoad", 20, 540);
-          const d3 = add("display", 320, 540);
-          const conv = add("convolution", 620, 280);
-          const edgeDisplay = add("display", 920, 280);
+          const d3a = add("display", 320, 540);
+          const c3 = add("convolution", 620, 540);
+          const d3b = add("display", 920, 540);
 
-          connect(l1, d1);
-          connect(l2, d2);
-          connect(l3, d3);
-          connect(l2, conv);
-          connect(conv, edgeDisplay);
+          connect(l1, d1a);
+          connect(d1a, c1);
+          connect(c1, d1b);
 
+          connect(l2, d2a);
+          connect(d2a, c2);
+          connect(c2, d2b);
+
+          connect(l3, d3a);
+          connect(d3a, c3);
+          connect(c3, d3b);
+
+          const convIds = [c1, c2, c3];
           setTimeout(() => {
             setNodes((nds) =>
               nds.map((n) =>
-                n.id === conv
+                convIds.includes(n.id)
                   ? { ...n, data: { ...n.data, params: { ...n.data.params, mask: "Laplacian" } } }
                   : n
               )
@@ -712,14 +728,18 @@ export default function App() {
           <button className="sidebar-block" onClick={() => applyLayout("edge")}>
             Edge Detection
           </button>
-          <button className="sidebar-block" onClick={() => applyLayout("edge-compare")}>
-            Edge Compare
-          </button>
           <button className="sidebar-block" onClick={() => applyLayout("morphology")}>
             Morphology
           </button>
           <button className="sidebar-block" onClick={() => applyLayout("compare")}>
             Compare
+          </button>
+        </div>
+
+        <div className="sidebar-section">
+          <h3>Examples</h3>
+          <button className="sidebar-block" onClick={() => applyLayout("edge-compare")}>
+            Edge Compare
           </button>
         </div>
       </aside>
