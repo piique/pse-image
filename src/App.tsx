@@ -522,6 +522,8 @@ export default function App() {
   const [demoSteps, setDemoSteps] = useState<DemoStep[]>([]);
   const [isDemoRunning, setIsDemoRunning] = useState(false);
 
+  const onDemoFinished = useCallback(() => setIsDemoRunning(false), []);
+
   const startDemo = () => {
     setShowTutorial(false);
     setIsDemoRunning(true);
@@ -695,7 +697,7 @@ export default function App() {
       {isDemoRunning && (
         <DemoCursor
           steps={demoSteps}
-          onFinished={() => setIsDemoRunning(false)}
+          onFinished={onDemoFinished}
         />
       )}
       <aside className="sidebar">
