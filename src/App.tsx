@@ -10,7 +10,7 @@ import ReactFlow, {
 } from "reactflow";
 import "reactflow/dist/style.css";
 import { nextId, useStore } from "./store";
-import type { GrayscaleImage } from "./core/Image";
+import { GrayscaleImage } from "./core/Image";
 import { readPGM } from "./core/PGMReader";
 import TutorialOverlay from "./TutorialOverlay";
 import PGMLoadNode from "./nodes/PGMLoadNode";
@@ -398,6 +398,12 @@ export default function App() {
   }, [setNodes, setEdges]);
 
   const exportFlow = useCallback(() => {
+    const imageEntries = useStore.getState().images;
+    const images: Record<string, { width: number; height: number; data: string }> = {};
+    for (const [nodeId, image] of Object.entries(imageEntries)) {
+      if (image) images[nodeId] = image.toJSON();
+    }
+
     const data = {
       nodes: nodes.map((n: any) => ({
         id: n.id,
@@ -412,6 +418,7 @@ export default function App() {
         sourceHandle: e.sourceHandle,
         targetHandle: e.targetHandle,
       })),
+      images,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], {
       type: "application/json",
@@ -438,24 +445,39 @@ export default function App() {
             alert("Invalid flow file");
             return;
           }
-          const restoredNodes = data.nodes.map((n: any) => ({
-            ...n,
-            data: {
-              label: n.data?.label ?? n.type,
-              image: null,
-              params: n.data?.params ?? {},
-              onParamChange: (params: Record<string, number | string>) => {
-                setNodes((nds: any) =>
-                  nds.map((node: any) =>
-                    node.id === n.id
-                      ? { ...node, data: { ...node.data, params } }
-                      : node
-                  )
-                );
+          if (data.images) {
+            const store = useStore.getState();
+            for (const [nodeId, imgJSON] of Object.entries(data.images)) {
+              try {
+                const image = GrayscaleImage.fromJSON(imgJSON as any);
+                store.setImage(nodeId, image);
+              } catch {
+                // Skip corrupted images
+              }
+            }
+          }
+
+          const restoredNodes = data.nodes.map((n: any) => {
+            const image = useStore.getState().images[n.id] ?? null;
+            return {
+              ...n,
+              data: {
+                label: n.data?.label ?? n.type,
+                image,
+                params: n.data?.params ?? {},
+                onParamChange: (params: Record<string, number | string>) => {
+                  setNodes((nds: any) =>
+                    nds.map((node: any) =>
+                      node.id === n.id
+                        ? { ...node, data: { ...node.data, params } }
+                        : node
+                    )
+                  );
+                },
+                onProcess: (image: GrayscaleImage) => handleNodeProcess(n.id, image),
               },
-              onProcess: (image: GrayscaleImage) => handleNodeProcess(n.id, image),
-            },
-          }));
+            };
+          });
           setNodes(restoredNodes);
           setEdges(data.edges);
           edgesRef.current = data.edges;

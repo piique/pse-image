@@ -39,4 +39,27 @@ export class GrayscaleImage {
   clone(): GrayscaleImage {
     return new GrayscaleImage(this.width, this.height, this.data);
   }
+
+  /** Serialize to a plain JSON-serializable object with Base64 pixel data */
+  toJSON(): { width: number; height: number; data: string } {
+    let binary = "";
+    for (let i = 0; i < this.data.length; i++) {
+      binary += String.fromCharCode(this.data[i]);
+    }
+    return {
+      width: this.width,
+      height: this.height,
+      data: btoa(binary),
+    };
+  }
+
+  /** Deserialize from a JSON object created by toJSON() */
+  static fromJSON(obj: { width: number; height: number; data: string }): GrayscaleImage {
+    const binary = atob(obj.data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new GrayscaleImage(obj.width, obj.height, bytes);
+  }
 }
