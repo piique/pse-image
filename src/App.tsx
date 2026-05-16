@@ -106,28 +106,13 @@ export default function App() {
       const downstream = currentEdges.filter((e) => e.source === sourceId);
 
       for (const edge of downstream) {
-        const targetHandle = edge.targetHandle ?? "in";
         const targetId = edge.target;
-
-        if (targetHandle === "in-b") {
-          setNodes((nds) =>
-            nds.map((n) => {
-              if (n.id !== targetId) return n;
-              const d = { ...n.data } as Record<string, unknown>;
-              const p = { ...((d.params as Record<string, unknown>) ?? {}) };
-              p.diffSourceB = edge.source;
-              d.params = p;
-              return { ...n, data: d };
-            })
-          );
-        } else {
-          setNodes((nds) =>
-            nds.map((n) => {
-              if (n.id !== targetId) return n;
-              return { ...n, data: { ...n.data, image } };
-            })
-          );
-        }
+        setNodes((nds) =>
+          nds.map((n) => {
+            if (n.id !== targetId) return n;
+            return { ...n, data: { ...n.data, image } };
+          })
+        );
 
         const currentNodes = nodesRef.current;
         const targetNode = currentNodes.find((n) => n.id === targetId);
@@ -379,8 +364,16 @@ export default function App() {
           const n2 = add("pgmLoad", 20, 280);
           const n3 = add("diff", 320, 150);
           const n4 = add("display", 620, 150);
-          connect(n1, n3, "out", "in-a");
-          connect(n2, n3, "out", "in-b");
+          connect(n1, n3);
+          setTimeout(() => {
+            setNodes((nds) =>
+              nds.map((n) =>
+                n.id === n3
+                  ? { ...n, data: { ...n.data, params: { ...n.data.params, diffSourceB: n2 } } }
+                  : n
+              )
+            );
+          }, 0);
           connect(n3, n4);
           break;
         }

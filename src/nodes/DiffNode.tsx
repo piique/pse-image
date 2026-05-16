@@ -23,16 +23,34 @@ export default function DiffNode({ data }: NodeProps) {
     }
   }, [imageA, imageB]);
 
+  const imageEntries = Object.entries(images).filter(
+    ([id, img]) => img && id !== data.nodeId
+  );
+
   return (
     <div className="custom-node">
       <div className="node-header">Diff</div>
       <div className="node-body nodrag">
-        <Handle type="target" position={Position.Left} id="in-a" style={{ top: "30%" }} />
-        <Handle type="target" position={Position.Left} id="in-b" style={{ top: "70%" }} />
+        <Handle type="target" position={Position.Left} id="in" />
         <div className="handle-labels">
           <span className="handle-label">A {imageA ? "✓" : "—"}</span>
           <span className="handle-label">B {imageB ? "✓" : "—"}</span>
         </div>
+        <select
+          value={sourceBId ?? ""}
+          onChange={(e) => {
+            if (data.onParamChange) {
+              data.onParamChange({ ...data.params, diffSourceB: e.target.value || undefined });
+            }
+          }}
+        >
+          <option value="">Select image B…</option>
+          {imageEntries.map(([id]) => (
+            <option key={id} value={id}>
+              {id}
+            </option>
+          ))}
+        </select>
         <Handle type="source" position={Position.Right} id="out" />
       </div>
     </div>
