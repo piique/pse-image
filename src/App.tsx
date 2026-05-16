@@ -59,6 +59,7 @@ const SAMPLE_IMAGES = [
 ];
 
 const PASSTHROUGH_TYPES = new Set(["display", "histogram", "pgmSave"]);
+const DATA_IMAGE_TYPES = new Set([...PASSTHROUGH_TYPES, "pgmLoad"]);
 
 function makeEdge(
   source: string,
@@ -91,11 +92,15 @@ export default function App() {
       visited.add(sourceId);
 
       setImage(sourceId, image);
-      setNodes((nds) =>
-        nds.map((n) =>
-          n.id === sourceId ? { ...n, data: { ...n.data, image } } : n
-        )
-      );
+
+      const sourceNode = nodesRef.current.find((n) => n.id === sourceId);
+      if (sourceNode && DATA_IMAGE_TYPES.has(sourceNode.type ?? "")) {
+        setNodes((nds) =>
+          nds.map((n) =>
+            n.id === sourceId ? { ...n, data: { ...n.data, image } } : n
+          )
+        );
+      }
 
       const currentEdges = edgesRef.current;
       const downstream = currentEdges.filter((e) => e.source === sourceId);
