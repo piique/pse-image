@@ -2,9 +2,23 @@
 
 A **Problem-Solving Environment (PSE)** for image processing built with React, TypeScript, React Flow, and Bun.
 
+All image processing algorithms are implemented from scratch — no external image processing libraries are used.
+
+## Documentation
+
+| Language | Format | Link |
+|---|---|---|
+| English | Markdown | [Technical Documentation](docs/TECHNICAL_DOCUMENTATION.md) |
+| English | PDF | [Technical Documentation (PDF)](docs/TECHNICAL_DOCUMENTATION.pdf) |
+| Português | Markdown | [Documentação Técnica](docs/DOCUMENTACAO_TECNICA_PTBR.md) |
+| Português | PDF | [Documentação Técnica (PDF)](docs/DOCUMENTACAO_TECNICA_PTBR.pdf) |
+
+The full documentation covers every core module in detail: the `GrayscaleImage` class, PGM I/O, point/local/morphological operations, histogram computation, image diff, the node-based pipeline architecture, state management, testing strategy, and a Q&A section.
+
 ## Quick Start
 
 ### Prerequisites
+
 - [Bun](https://bun.sh/) installed on your system
 
 ### Installation
@@ -59,7 +73,7 @@ PSE-Image uses a visual node-based editor. Each node is a **block** that perform
 
 | Block | Parameters | Description |
 |---|---|---|
-| **Convolution** | Mask (Mean 3x3, Mean 5x5, Laplacian, Median 3x3, Custom) | Applies a convolution mask to the image. Custom masks allow user-defined size and weights. |
+| **Convolution** | Mask (Mean 3×3, Mean 5×5, Laplacian, Median 3×3, Custom) | Applies a convolution mask to the image. Custom masks allow user-defined size and weights. |
 | **Morphology** | Operation (Erode / Dilate), Structuring element (Cross / Square / Diamond) | Morphological filtering with a 3×3 structuring element. |
 
 #### Analysis blocks
@@ -105,6 +119,8 @@ Connect one source to `in-a` and another to `in-b`. When both are connected and 
 | Package manager / runtime | Bun |
 | Node editor | React Flow |
 | State management | Zustand |
+| Linting | ESLint + typescript-eslint |
+| E2E testing | Playwright |
 
 ### Project Structure
 
@@ -132,6 +148,9 @@ src/
 │   └── DiffNode.tsx
 ├── App.tsx             # Main canvas + sidebar + execution engine
 ├── store.ts            # Zustand store for images
+├── Toast.tsx           # Toast notification component
+├── TutorialOverlay.tsx # Onboarding tutorial overlay
+├── tutorialSteps.ts    # Tutorial step definitions
 └── index.css           # Dark theme styling
 ```
 
@@ -140,10 +159,8 @@ src/
 All core algorithms are implemented from scratch and tested with **Bun's built-in test runner** (`bun test`). The project follows a **layered TDD approach**:
 
 - **Core layer**: full TDD — tests written first, then implementation
-- **Integration layer**: pipeline execution tested end-to-end
+- **Integration layer**: pipeline execution tested end-to-end with Playwright
 - **UI layer**: manual visual testing
-
-Run `bun test` to execute 70 tests across 8 test files.
 
 ## Sample Images
 
@@ -160,7 +177,8 @@ The `public/sample-images/` directory contains generated PGM images for testing:
 - **Executable**: `bun run build` produces a `dist/` folder with static HTML/JS/CSS files
 - **Sample images**: `public/sample-images/`
 - **User manual**: this README
+- **Technical documentation**: [`docs/`](docs/)
 
 ## License
 
-Academic project for PUC Minas — Processamento de Imagens.
+Academic project for PUC Minas — Processamento e Análise de Imagens.
