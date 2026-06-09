@@ -1,11 +1,45 @@
+/**
+ * @module PGMReader
+ *
+ * Parser for the PGM (Portable GrayMap) image format.
+ *
+ * Supports both:
+ * - **P2** (ASCII / plain) — pixel values are decimal numbers separated by whitespace.
+ * - **P5** (binary / raw)  — pixel data is a raw byte stream.
+ *
+ * Only `maxval 255` (8-bit) images are accepted.
+ * Comments (lines starting with `#`) are correctly skipped in the header.
+ */
+
 import { GrayscaleImage } from "./Image";
 
+/**
+ * Parse a PGM image from a string or raw byte array.
+ *
+ * @param input - PGM file content as a UTF-8 string (P2) or a `Uint8Array` (P5).
+ * @returns A {@link GrayscaleImage} representing the parsed image.
+ * @throws {Error} If the magic number is not `P2` or `P5`.
+ * @throws {Error} If width/height are missing or invalid.
+ * @throws {Error} If `maxval` is not 255.
+ * @throws {Error} If pixel data is insufficient or contains invalid values.
+ *
+ * @example
+ * ```ts
+ * // From a binary P5 file loaded via fetch:
+ * const bytes = new Uint8Array(await response.arrayBuffer());
+ * const img = readPGM(bytes);
+ *
+ * // From an ASCII P2 string:
+ * const img = readPGM("P2\n3 2\n255\n0 128 255\n64 32 16\n");
+ * ```
+ */
 export function readPGM(input: string | Uint8Array): GrayscaleImage {
   const isBinary = input instanceof Uint8Array;
   const bytes = isBinary ? input : new TextEncoder().encode(input);
 
   let offset = 0;
 
+  /** Advance `offset` past any whitespace characters and `#`-comment lines. */
   const skipWhitespaceAndComments = () => {
     while (offset < bytes.length) {
       if (bytes[offset] === 0x23) {
@@ -24,6 +58,7 @@ export function readPGM(input: string | Uint8Array): GrayscaleImage {
     }
   };
 
+  /** Read the next whitespace-delimited token from the byte stream. */
   const readToken = (): string => {
     skipWhitespaceAndComments();
     let start = offset;
