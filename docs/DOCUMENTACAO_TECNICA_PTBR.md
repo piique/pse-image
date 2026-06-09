@@ -1,6 +1,6 @@
 # PSE-Image — Documentação Técnica Completa
 
-> **Disciplina:** Processamento de Imagens — PUC Minas  
+> **Disciplina:** Processamento e Análise de Imagens — PUC Minas  
 > **Projeto:** Ambiente de Solução de Problemas (PSE) para Processamento de Imagens  
 > **Linguagem:** TypeScript (todas as operações implementadas do zero, sem bibliotecas externas de processamento de imagem)
 
@@ -1104,4 +1104,4 @@ R: Testes que verificam o sistema funcionando de ponta a ponta, simulando intera
 
 ---
 
-*Documento gerado para apresentação acadêmica — PSE-Image, PUC Minas, Processamento de Imagens.*
+*Documento gerado para apresentação acadêmica — PSE-Image, PUC Minas, Processamento e Análise de Imagens.*

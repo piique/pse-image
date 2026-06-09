@@ -181,4 +181,4 @@ The `public/sample-images/` directory contains generated PGM images for testing:
 
 ## License
 
-Academic project for PUC Minas — Processamento de Imagens.
+Academic project for PUC Minas — Processamento e Análise de Imagens.
