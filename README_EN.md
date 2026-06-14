@@ -26,7 +26,6 @@ Each block receives an image as input and produces another image as output. Mini
 
 - **Histogram Plotting**: Displays the histogram of an image
 - **Image Difference**: Computes the difference between two images
-- **Morphological Operation**: Erosion, dilation, etc.
 - **Image Complement**: Produces the complement (inversion) of an image
 
 ## Platform & Language

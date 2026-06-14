@@ -15,14 +15,13 @@
 5. [Leitura e Escrita PGM (I/O)](#5-leitura-e-escrita-pgm-io)
 6. [Operações Pontuais (Point Operations)](#6-operações-pontuais-point-operations)
 7. [Operações Locais — Convolução e Filtros](#7-operações-locais-convolução-e-filtros)
-8. [Operações Morfológicas — Erosão e Dilatação](#8-operações-morfológicas-erosão-e-dilatação)
-9. [Histograma](#9-histograma)
-10. [Diferença entre Imagens](#10-diferença-entre-imagens)
-11. [Sistema de Nós e Fluxo de Dados](#11-sistema-de-nós-e-fluxo-de-dados)
-12. [Gerenciamento de Estado (Zustand)](#12-gerenciamento-de-estado-zustand)
-13. [Testes](#13-testes)
-14. [Imagens de Exemplo](#14-imagens-de-exemplo)
-15. [Apresentação — Perguntas e Respostas por Tópico](#15-apresentação-perguntas-e-respostas-por-tópico)
+8. [Histograma](#8-histograma)
+9. [Diferença entre Imagens](#9-diferença-entre-imagens)
+10. [Sistema de Nós e Fluxo de Dados](#10-sistema-de-nós-e-fluxo-de-dados)
+11. [Gerenciamento de Estado (Zustand)](#11-gerenciamento-de-estado-zustand)
+12. [Testes](#12-testes)
+13. [Imagens de Exemplo](#13-imagens-de-exemplo)
+14. [Apresentação — Perguntas e Respostas por Tópico](#14-apresentação-perguntas-e-respostas-por-tópico)
 
 ---
 
@@ -66,7 +65,6 @@ pse-image/
 │   │   ├── PGMWriter.ts         # Escritor PGM
 │   │   ├── pointOps.ts          # Operações pontuais
 │   │   ├── localOps.ts          # Convolução, máscara, mediana
-│   │   ├── morphology.ts        # Erosão e dilatação
 │   │   ├── histogram.ts         # Computação de histograma
 │   │   ├── imageDiff.ts         # Diferença absoluta entre imagens
 │   │   └── *.test.ts            # Testes unitários de cada módulo
@@ -513,205 +511,15 @@ Este kernel é equivalente a `Identidade - Laplaciano`, ou seja, soma a imagem o
 
 ---
 
-## 8. Operações Morfológicas — Erosão e Dilatação
-
-**Arquivo:** `src/core/morphology.ts`
-
-### 8.1 Contexto — Morfologia Matemática
-
-Morfologia matemática é uma teoria para análise e processamento de imagens baseada em **conjuntos, topologia e álgebra**. As operações morfológicas operam sobre a **forma** (morfologia) dos objetos na imagem.
-
-Os dois operadores fundamentais são **erosão** e **dilatação**, que usam um **elemento estruturante** (structuring element) como sonda.
-
-### 8.2 Elemento Estruturante (Structuring Element)
-
-O elemento estruturante (SE) é uma pequena máscara binária que define a "sonda" ou "janela" usada pela operação morfológica. No nosso projeto, o SE é uma matriz `3×3` de zeros e uns:
-
-#### 8.2.1 Cruz (Cross)
-```
-0  1  0
-1  1  1
-0  1  0
-```
-Apenas os 4-vizinhos diretos e o centro. É mais "fino" — afeta menos a forma.
-
-#### 8.2.2 Quadrado (Square)
-```
-1  1  1
-1  1  1
-1  1  1
-```
-Todos os 8-vizinhos. É mais "agressivo" — altera mais a forma.
-
-#### 8.2.3 Losango (Diamond)
-```
-0  1  0
-1  1  1
-0  1  0
-```
-No nosso código, Diamond é idêntico a Cross (ambos são a cruz 4-vizinhos). Na morfologia clássica, o losango verdadeiro teria formato de losango em máscaras maiores.
-
-### 8.3 Erosão (Erosion)
-
-```typescript
-function erode(image: GrayscaleImage, se: number[][]): GrayscaleImage
-```
-
-### 8.3.1 Definição matemática
-
-Para imagens em tons de cinza, a erosão de `f` pelo elemento estruturante `B` é definida como:
-
-```
-(f ⊖ B)(x, y) = min{ f(x + i - cx, y + j - cy) : B(i, j) = 1 }
-```
-
-Ou seja: para cada pixel (x, y) da saída, percorremos todas as posições (i, j) do elemento estruturante onde `B(i, j) = 1`, olhamos o pixel correspondente na entrada, e pegamos o **menor valor** entre eles.
-
-### 8.3.2 Algoritmo passo a passo
-
-Para cada pixel (x, y) da imagem de saída:
-
-1. Inicialize `minVal = 255`
-2. Para cada posição (i, j) do SE onde `se[j][i] === 1`:
-   - Calcule coordenadas: `nx = x + i - cx`, `ny = y + j - cy` (onde `cx`, `cy` são o centro do SE)
-   - Se (nx, ny) está dentro dos limites da imagem:
-     - `minVal = min(minVal, entrada(nx, ny))`
-   - Se está fora dos limites: não contribuímos (implicitamente, a borda é tratada como se o pixel fora estivesse ausente, não como zero)
-3. `saída(x, y) = minVal`
-
-### 8.3.3 Exemplo numérico
-
-Imagem 3×3:
-```
-10  20  30
-40  50  60
-70  80  90
-```
-
-SE = Quadrado 3×3 (todos 1s). Centro em (1,1).
-
-Para o pixel central (1,1):
-- Todos os 9 pixels são incluídos
-- minVal = min(10, 20, 30, 40, 50, 60, 70, 80, 90) = **10**
-
-Para o pixel (0,0) — canto superior esquerdo:
-- Pixels acessíveis: (0,0), (1,0), (0,1), (1,1)
-  - (−1,−1) fora → ignorado
-  - (0,−1) fora → ignorado
-  - (−1,0) fora → ignorado
-- minVal = min(10, 20, 40, 50) = **10**
-
-### 8.3.4 Efeitos visuais da erosão
-
-- **Encolhe** regiões claras (objetos brilhantes ficam menores)
-- **Expande** regiões escuras (fundo escuro cresce)
-- Remove detalhes pequenos e claros
-- Separa objetos que estão quase conectados
-- Em imagens binárias: elimina ruído "salt" (pontos brancos isolados)
-
----
-
-### 8.4 Dilatação (Dilation)
-
-```typescript
-function dilate(image: GrayscaleImage, se: number[][]): GrayscaleImage
-```
-
-### 8.4.1 Definição matemática
-
-Para imagens em tons de cinza, a dilatação de `f` pelo elemento estruturante `B` é definida como:
-
-```
-(f ⊕ B)(x, y) = max{ f(x + i - cx, y + j - cy) : B(i, j) = 1 }
-```
-
-Ou seja: para cada pixel (x, y) da saída, percorremos todas as posições (i, j) do elemento estruturante onde `B(i, j) = 1`, olhamos o pixel correspondente na entrada, e pegamos o **maior valor** entre eles.
-
-### 8.4.2 Algoritmo passo a passo
-
-Para cada pixel (x, y) da imagem de saída:
-
-1. Inicialize `maxVal = 0`
-2. Para cada posição (i, j) do SE onde `se[j][i] === 1`:
-   - Calcule coordenadas: `nx = x + i - cx`, `ny = y + j - cy`
-   - Se (nx, ny) está dentro dos limites da imagem:
-     - `maxVal = max(maxVal, entrada(nx, ny))`
-3. `saída(x, y) = maxVal`
-
-### 8.4.3 Exemplo numérico
-
-Mesma imagem 3×3:
-```
-10  20  30
-40  50  60
-70  80  90
-```
-
-SE = Quadrado 3×3.
-
-Para o pixel central (1,1):
-- maxVal = max(10, 20, 30, 40, 50, 60, 70, 80, 90) = **90**
-
-Para o pixel (0,0):
-- Pixels acessíveis: (0,0)=10, (1,0)=20, (0,1)=40, (1,1)=50
-- maxVal = max(10, 20, 40, 50) = **50**
-
-### 8.4.4 Efeitos visuais da dilatação
-
-- **Expande** regiões claras (objetos brilhantes ficam maiores)
-- **Encolhe** regiões escuras (fundo escuro diminui)
-- Preenche pequenos buracos em objetos claros
-- Conecta regiões claras próximas
-- Em imagens binárias: elimina ruído "pepper" (pontos pretos isolados)
-
----
-
-### 8.5 Dualidade Erosão-Dilatação
-
-Erosão e dilatação são **operações duais**:
-
-```
-erosão(f) = complemento(dilatação(complemento(f)))
-dilatação(f) = complemento(erosão(complemento(f)))
-```
-
-Ou seja:
-1. Se você inverter a imagem, dilatar, e inverter de novo, obtém o mesmo resultado que uma erosão direta
-2. Se você inverter, erodir, e inverter, obtém o mesmo resultado que uma dilatação direta
-
-### 8.6 Erosão vs Dilatação — Tabela Comparativa
-
-| Aspecto | Erosão | Dilatação |
-|---|---|---|
-| Operação | Mínimo na vizinhança | Máximo na vizinhança |
-| Regiões claras | Encolhem | Expandem |
-| Regiões escuras | Expandem | Encolhem |
-| Ruído Salt (claro) | Remove | Não remove |
-| Ruído Pepper (escuro) | Não remove | Remove |
-| Bordas | Ficam mais finas | Ficam mais espessas |
-| Buracos pequenos | Ficam maiores | São preenchidos |
-| Operador matemático | f ⊖ B | f ⊕ B |
-
-### 8.7 Operações derivadas (menções)
-
-A partir de erosão e dilatação, podemos construir:
-- **Abertura (Opening)**: erosão seguida de dilatação — `dilate(erode(f, B), B)` — remove pequenos objetos claros
-- **Fechamento (Closing)**: dilatação seguida de erosão — `erode(dilate(f, B), B)` — preenche pequenos buracos
-- **Gradiente morfológico**: `dilate(f, B) - erode(f, B)` — detecta bordas
-
-No nosso PSE, o MorphologyNode permite encadear erosão e dilatação em série (conectando dois nós MorphologyNode), possibilitando implementar abertura e fechamento.
-
----
-
-## 9. Histograma
+## 8. Histograma
 
 **Arquivo:** `src/core/histogram.ts`
 
-### 9.1 Definição
+### 8.1 Definição
 
 O histograma de uma imagem em tons de cinza é um gráfico que mostra a **frequência de ocorrência** de cada nível de intensidade (0 a 255).
 
-### 9.2 Função
+### 8.2 Função
 
 ```typescript
 function computeHistogram(image: GrayscaleImage): number[]
@@ -719,7 +527,7 @@ function computeHistogram(image: GrayscaleImage): number[]
 
 Retorna um array de 256 posições, onde `hist[k]` = número de pixels com intensidade `k`.
 
-### 9.3 Algoritmo
+### 8.3 Algoritmo
 
 ```
 1. Criar array hist[0..255] inicializado com zeros
@@ -731,7 +539,7 @@ Retorna um array de 256 posições, onde `hist[k]` = número de pixels com inten
 
 Complexidade: O(W × H) onde W e H são as dimensões da imagem.
 
-### 9.4 Visualização no HistogramNode
+### 8.4 Visualização no HistogramNode
 
 O componente `HistogramNode` renderiza o histograma em um canvas HTML5 com:
 - **Escala logarítmica no eixo Y**: `barHeight = log10(count) / log10(maxCount) * plotHeight`
@@ -746,7 +554,7 @@ O componente `HistogramNode` renderiza o histograma em um canvas HTML5 com:
   - Se está à direita, é predominantemente clara
   - Se está no centro (~128), a imagem está bem distribuída
 
-### 9.5 Interpretação do histograma
+### 8.5 Interpretação do histograma
 
 | Padrão no histograma | Significado |
 |---|---|
@@ -758,11 +566,11 @@ O componente `HistogramNode` renderiza o histograma em um canvas HTML5 com:
 
 ---
 
-## 10. Diferença entre Imagens
+## 9. Diferença entre Imagens
 
 **Arquivo:** `src/core/imageDiff.ts`
 
-### 10.1 Definição matemática
+### 8.1 Definição matemática
 
 ```
 diff(a, b)(x, y) = | a(x, y) - b(x, y) |
@@ -770,7 +578,7 @@ diff(a, b)(x, y) = | a(x, y) - b(x, y) |
 
 O valor de cada pixel na saída é o **valor absoluto** da diferença entre os pixels correspondentes nas duas imagens de entrada.
 
-### 10.2 Implementação
+### 8.2 Implementação
 
 ```typescript
 function imageDiff(a: GrayscaleImage, b: GrayscaleImage): GrayscaleImage
@@ -780,7 +588,7 @@ function imageDiff(a: GrayscaleImage, b: GrayscaleImage): GrayscaleImage
 - Se as dimensões forem diferentes, lança um erro
 - Usa `Math.abs()` para garantir que o resultado seja sempre não-negativo
 
-### 10.3 Aplicações
+### 8.3 Aplicações
 
 | Caso de uso | Descrição |
 |---|---|
@@ -789,17 +597,17 @@ function imageDiff(a: GrayscaleImage, b: GrayscaleImage): GrayscaleImage
 | Verificação de processamento | Comparar resultado esperado vs obtido |
 | Testes | Validar que uma operação foi aplicada corretamente |
 
-### 10.4 Observação sobre o DiffNode
+### 8.4 Observação sobre o DiffNode
 
 O `DiffNode` é o único nó que requer **duas entradas de imagem** (A e B). A entrada A vem pela conexão padrão (handle `in`), e a entrada B é selecionada por dropdown a partir das imagens disponíveis no store global.
 
 ---
 
-## 11. Sistema de Nós e Fluxo de Dados
+## 10. Sistema de Nós e Fluxo de Dados
 
-### 11.1 Tipos de nós
+### 9.1 Tipos de nós
 
-O sistema possui 10 tipos de nós organizados em 4 categorias:
+O sistema possui 9 tipos de nós organizados em 4 categorias:
 
 #### Interface
 | Nó | Entrada(s) | Saída | Descrição |
@@ -819,7 +627,6 @@ O sistema possui 10 tipos de nós organizados em 4 categorias:
 | Nó | Parâmetro | Descrição |
 |---|---|---|
 | **Convolution** | máscara (predefinida ou custom) | Aplica convolução ou mediana |
-| **Morphology** | operação (erode/dilate), SE (Cross/Square/Diamond) | Operação morfológica |
 
 #### Análise
 | Nó | Entrada(s) | Saída | Descrição |
@@ -827,15 +634,15 @@ O sistema possui 10 tipos de nós organizados em 4 categorias:
 | **Histogram** | Imagem | Imagem (pass-through) | Exibe histograma com escala log |
 | **Diff** | A e B (duas imagens) | Imagem | Diferença absoluta pixel a pixel |
 
-### 11.2 Nós Pass-through
+### 9.2 Nós Pass-through
 
 Display, Histogram e PGMSave são **pass-through**: quando recebem uma imagem, ela flui automaticamente para todos os nós downstream sem processamento. Isso permite encadear visualização e salvamento sem alterar o fluxo.
 
-### 11.3 Nós de Processamento
+### 9.3 Nós de Processamento
 
-Brightness, Threshold, Complement, Convolution e Morphology são **nós de processamento**: eles transformam a imagem de entrada e produzem uma nova imagem de saída. A execução é **reativa** — quando um parâmetro muda (ex.: o slider de brilho é ajustado), o nó recalcula automaticamente via `useEffect`.
+Brightness, Threshold, Complement e Convolution são **nós de processamento**: eles transformam a imagem de entrada e produzem uma nova imagem de saída. A execução é **reativa** — quando um parâmetro muda (ex.: o slider de brilho é ajustado), o nó recalcula automaticamente via `useEffect`.
 
-### 11.4 Propagação de imagens
+### 9.4 Propagação de imagens
 
 O fluxo de imagens funciona assim:
 
@@ -847,17 +654,17 @@ O fluxo de imagens funciona assim:
 4. Quando um nó de processamento recebe `data.image`, seu `useEffect` dispara o cálculo e chama `onProcess(result)`
 5. O resultado propaga recursivamente
 
-### 11.5 Constraint: uma entrada por nó
+### 9.5 Constraint: uma entrada por nó
 
 Cada nó pode receber apenas **uma conexão de entrada** (exceto Diff, que tem entrada A pela edge e B por dropdown). Se o usuário tenta conectar uma segunda edge, o sistema bloqueia com toast de erro.
 
 ---
 
-## 12. Gerenciamento de Estado (Zustand)
+## 11. Gerenciamento de Estado (Zustand)
 
 **Arquivo:** `src/store.ts`
 
-### 12.1 Store global de imagens
+### 10.1 Store global de imagens
 
 ```typescript
 type ImageStore = {
@@ -871,7 +678,7 @@ type ImageStore = {
 - `setImage`: Atualiza a imagem de um nó específico
 - `clearAll`: Limpa todas as imagens (usado quando o canvas é limpo)
 
-### 12.2 Estado por nó (React Flow)
+### 10.2 Estado por nó (React Flow)
 
 Cada nó no React Flow armazena em seu `data`:
 - `image`: A imagem atualmente disponível naquele nó (recebida de upstream ou processada)
@@ -881,9 +688,9 @@ Cada nó no React Flow armazena em seu `data`:
 
 ---
 
-## 13. Testes
+## 12. Testes
 
-### 13.1 Estratégia de testes
+### 11.1 Estratégia de testes
 
 O projeto segue uma abordagem **TDD (Test-Driven Development)** em três camadas:
 
@@ -893,9 +700,9 @@ O projeto segue uma abordagem **TDD (Test-Driven Development)** em três camadas
 | Integração | Playwright | Fluxos E2E no navegador |
 | UI | Manual | Verificação visual |
 
-### 13.2 Testes unitários (Core)
+### 11.2 Testes unitários (Core)
 
-Total: **70 testes** em 8 arquivos.
+Total: **60 testes** em 7 arquivos.
 
 | Arquivo | Testes | Descrição |
 |---|---|---|
@@ -904,11 +711,10 @@ Total: **70 testes** em 8 arquivos.
 | `PGMWriter.test.ts` | (via roundtrip) | Escrita e releitura |
 | `pointOps.test.ts` | 15 | Brilho (+/-, clamping), limiarização, complemento |
 | `localOps.test.ts` | 13 | Convolução (identidade, média, Laplaciano, bordas), mediana |
-| `morphology.test.ts` | 10 | Erosão (cross, square), dilatação (cross, square) |
 | `histogram.test.ts` | 6 | Tamanho, distribuição, soma total |
 | `imageDiff.test.ts` | 5 | Idênticas, complementares, erro de dimensão |
 
-### 13.3 Exemplos de casos de teste
+### 11.3 Exemplos de casos de teste
 
 ```typescript
 // Brilho: soma positiva
@@ -921,22 +727,11 @@ const img = new GrayscaleImage(2, 1, new Uint8Array([200, 250]));
 const result = brightness(img, 100);
 expect(result.getPixel(0, 0)).toBe(255);  // 300 clamped
 expect(result.getPixel(1, 0)).toBe(255);  // 350 clamped
-
-// Erosão: pega o mínimo sob o SE
-const img = new GrayscaleImage(3, 3, new Uint8Array([
-  10, 20, 30, 40, 50, 60, 70, 80, 90
-]));
-const result = erode(img, SQUARE_3x3);
-expect(result.getPixel(1, 1)).toBe(10);  // mínimo de todos os 9 vizinhos
-
-// Dilatação: pega o máximo sob o SE
-const result = dilate(img, SQUARE_3x3);
-expect(result.getPixel(1, 1)).toBe(90);  // máximo de todos os 9 vizinhos
 ```
 
 ---
 
-## 14. Imagens de Exemplo
+## 13. Imagens de Exemplo
 
 **Arquivo:** `scripts/generate-samples.ts`
 
@@ -950,7 +745,7 @@ O projeto inclui 5 imagens PGM geradas por script:
 | `pattern_256x256.pgm` | 256×256 | Padrão de ondas senoidais | P5 |
 | `ramps_256x256.pgm` | 256×256 | 8 bandas horizontais de cinza igualmente espaçadas | P5 |
 
-### 14.1 Como são geradas
+### 12.1 Como são geradas
 
 - **Gradiente**: `pixel(x, y) = round(x / (W-1) * 255)` — intensidade varia linearmente com a coordenada x
 - **Xadrez**: `pixel(x, y) = (floor(x/16) + floor(y/16)) % 2 == 0 ? 240 : 16`
@@ -960,9 +755,9 @@ O projeto inclui 5 imagens PGM geradas por script:
 
 ---
 
-## 15. Apresentação — Perguntas e Respostas por Tópico
+## 14. Apresentação — Perguntas e Respostas por Tópico
 
-### 15.1 Sobre o Projeto Geral
+### 13.1 Sobre o Projeto Geral
 
 **P: O que é um PSE (Problem-Solving Environment)?**
 R: É um software que permite ao usuário resolver problemas de forma interativa e visual, sem necessidade de programação textual. No nosso caso, o PSE-Image permite compor pipelines de processamento de imagens conectando blocos visuais (nós) em um grafo direcionado.
@@ -971,11 +766,11 @@ R: É um software que permite ao usuário resolver problemas de forma interativa
 R: TypeScript oferece tipagem estática que reduz erros e facilita a manutenção. React com React Flow permite criar uma interface visual de nós drag-and-drop naturalmente. O Vite fornece um dev server rápido, e o Bun é um runtime moderno com test runner integrado.
 
 **P: Vocês usaram alguma biblioteca de processamento de imagens?**
-R: Não. Todos os algoritmos de processamento de imagens (convolução, limiarização, erosão, dilatação, mediana, histograma, etc.) foram implementados do zero em TypeScript puro. A única dependência externa é o React Flow para o editor visual.
+R: Não. Todos os algoritmos de processamento de imagens (convolução, limiarização, mediana, histograma, etc.) foram implementados do zero em TypeScript puro. A única dependência externa é o React Flow para o editor visual.
 
 ---
 
-### 15.2 Sobre a Classe GrayscaleImage
+### 13.2 Sobre a Classe GrayscaleImage
 
 **P: Como os pixels são armazenados?**
 R: Em uma `Uint8Array` unidimensional em row-major order. O pixel (x, y) está no índice `y * width + x`. Uint8Array garante que cada pixel ocupa 1 byte e está no intervalo [0, 255].
@@ -988,7 +783,7 @@ R: Uma `Uint8Array` unidimensional é mais eficiente em memória e mais rápida 
 
 ---
 
-### 15.3 Sobre PGM
+### 13.3 Sobre PGM
 
 **P: Qual a diferença entre P2 e P5?**
 R: P2 armazena os pixels como texto ASCII (legível por humanos), enquanto P5 armazena como bytes binários (compacto). P5 é mais eficiente para imagens grandes; P2 é mais fácil de inspecionar manualmente.
@@ -1001,7 +796,7 @@ R: Porque nosso sistema trabalha exclusivamente com imagens 8-bit (1 byte por pi
 
 ---
 
-### 15.4 Sobre Convolução
+### 13.4 Sobre Convolução
 
 **P: O que é convolução?**
 R: É uma operação matemática que combina duas funções para produzir uma terceira. No processamento de imagens, a convolução aplica uma máscara (kernel) a cada pixel, calculando uma soma ponderada dos vizinhos. Cada peso da máscara multiplicado pelo pixel correspondente é somado para gerar o pixel de saída.
@@ -1023,29 +818,7 @@ R: A média é influenciada por todos os valores, incluindo outliers de ruído. 
 
 ---
 
-### 15.5 Sobre Morfologia
-
-**P: O que é um elemento estruturante?**
-R: É uma pequena máscara binária que define a "forma da sonda" usada para examinar a imagem. Elementos estruturantes diferentes produzem resultados diferentes. O SE cruz é mais conservador; o SE quadrado é mais agressivo.
-
-**P: Qual a diferença entre erosão e dilatação?**
-R: A erosão pega o **mínimo** dos pixels sob o SE (encolhe regiões claras), enquanto a dilatação pega o **máximo** (expande regiões claras). São operações duais: erodir a imagem é o mesmo que dilatar seu complemento.
-
-**P: Qual é o tratamento de borda na erosão e dilatação?**
-R: Pixels fora dos limites da imagem são simplesmente ignorados (não se considera que valem 0 como na convolução). Na erosão, isso significa que bordas são menos afetadas que o interior. Na dilatação, é semelhante.
-
-**P: O que acontece se eu erodir uma imagem com um SE 3×3 quadrado?**
-R: Regiões claras encolhem 1 pixel em todas as direções. Pequenos detalhes claros (< 3 pixels) desaparecem completamente. É o equivalente a "raspar" a superfície dos objetos.
-
-**P: Para que serve a dualidade erosão-dilatação?**
-R: Ela permite implementar qualquer operação usando apenas uma delas e o complemento. Também é a base de operações compostas como abertura (erosão + dilatação) e fechamento (dilatação + erosão).
-
-**P: Como implementar abertura e fechamento no PSE?**
-R: Conecte dois nós MorphologyNode em série. Para abertura: primeiro Erode, depois Dilate (com o mesmo SE). Para fechamento: primeiro Dilate, depois Erode.
-
----
-
-### 15.6 Sobre Histograma
+### 13.5 Sobre Histograma
 
 **P: Por que usar escala logarítmica?**
 R: Porque em imagens reais, alguns níveis de intensidade podem ter frequências muito maiores que outros. Sem log, as barras altas dominariam o gráfico e as baixas ficariam invisíveis. Com log, todas as barras são visíveis.
@@ -1058,7 +831,7 @@ R: Se o histograma é bimodal (dois picos), o limiar ideal geralmente está no v
 
 ---
 
-### 15.7 Sobre Diferença de Imagens
+### 13.6 Sobre Diferença de Imagens
 
 **P: Por que usar valor absoluto?**
 R: Porque queremos medir a **magnitude** da diferença, não a direção. Se pixel A=100 e B=80, a diferença é |100−80| = 20. Sem o valor absoluto, poderíamos ter −20, que não faria sentido para intensidade luminosa.
@@ -1068,7 +841,7 @@ R: Porque a operação é pixel a pixel. Se as imagens tivessem tamanhos diferen
 
 ---
 
-### 15.8 Sobre o Sistema de Nós
+### 13.7 Sobre o Sistema de Nós
 
 **P: Por que cada nó só pode ter uma entrada?**
 R: Para simplificar o modelo de dados. Cada nó processa uma única imagem de entrada. A exceção é o DiffNode, que recebe a segunda imagem por dropdown, não por conexão. Isso evita ambiguidade sobre qual imagem está sendo processada.
@@ -1081,7 +854,7 @@ R: Quando um nó produz uma imagem (seja por carregamento ou processamento), ela
 
 ---
 
-### 15.9 Sobre o Fluxo de Execução
+### 13.8 Sobre o Fluxo de Execução
 
 **P: Qual a ordem de execução dos nós?**
 R: A execução é **orientada a dados** (data-driven). Quando uma imagem entra no sistema (via PGMLoadNode), ela flui automaticamente pelos nós pass-through. Nós de processamento recalculam seus resultados quando recebem uma nova imagem ou quando seus parâmetros mudam (via useEffect do React).
@@ -1091,13 +864,13 @@ R: O React Flow permite visualmente criar conexões que poderiam formar ciclos, 
 
 ---
 
-### 15.10 Sobre Testes
+### 13.9 Sobre Testes
 
 **P: O que é TDD?**
 R: Test-Driven Development — escrever os testes antes de implementar a funcionalidade. No nosso projeto, todos os testes da camada `core/` seguem esse princípio: definimos o comportamento esperado via testes e depois implementamos para que passem.
 
-**P: Por que testar a erosão com uma imagem de um único pixel branco?**
-R: Para verificar o caso extremo onde a região clara é muito menor que o elemento estruturante. Um único pixel branco em fundo preto deve desaparecer completamente após erosão, porque todos os vizinhos sob o SE são pretos (valor 0), e a erosão pega o mínimo.
+**P: Por que testar a mediana com ruído salt-and-pepper?**
+R: Para verificar que o filtro mediana remove outliers isolados sem espalhar o ruído pelos vizinhos, como aconteceria com um filtro de média.
 
 **P: O que são testes de integração?**
 R: Testes que verificam o sistema funcionando de ponta a ponta, simulando interações do usuário no navegador. Usamos Playwright para carregar a aplicação, clicar em botões, arrastar nós e verificar que as imagens são processadas corretamente.
