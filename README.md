@@ -13,7 +13,7 @@ All image processing algorithms are implemented from scratch — no external ima
 | Português | Markdown | [Documentação Técnica](docs/DOCUMENTACAO_TECNICA_PTBR.md) |
 | Português | PDF | [Documentação Técnica (PDF)](docs/DOCUMENTACAO_TECNICA_PTBR.pdf) |
 
-The full documentation covers every core module in detail: the `GrayscaleImage` class, PGM I/O, point/local/morphological operations, histogram computation, image diff, the node-based pipeline architecture, state management, testing strategy, and a Q&A section.
+The full documentation covers every core module in detail: the `GrayscaleImage` class, PGM I/O, point/local operations, histogram computation, image diff, the node-based pipeline architecture, state management, testing strategy, and a Q&A section.
 
 ## Quick Start
 
@@ -74,7 +74,6 @@ PSE-Image uses a visual node-based editor. Each node is a **block** that perform
 | Block | Parameters | Description |
 |---|---|---|
 | **Convolution** | Mask (Mean 3×3, Mean 5×5, Laplacian, Median 3×3, Custom) | Applies a convolution mask to the image. Custom masks allow user-defined size and weights. |
-| **Morphology** | Operation (Erode / Dilate), Structuring element (Cross / Square / Diamond) | Morphological filtering with a 3×3 structuring element. |
 
 #### Analysis blocks
 
@@ -132,7 +131,6 @@ src/
 │   ├── PGMWriter.ts    # P2 / P5 PGM serializer
 │   ├── pointOps.ts     # Brightness, threshold, complement
 │   ├── localOps.ts     # Convolution, median, predefined masks
-│   ├── morphology.ts   # Erosion, dilation
 │   ├── histogram.ts    # Histogram computation
 │   └── imageDiff.ts    # Absolute difference
 ├── nodes/              # React Flow node components
@@ -143,7 +141,6 @@ src/
 │   ├── ThresholdNode.tsx
 │   ├── ComplementNode.tsx
 │   ├── ConvolutionNode.tsx
-│   ├── MorphologyNode.tsx
 │   ├── HistogramNode.tsx
 │   └── DiffNode.tsx
 ├── App.tsx             # Main canvas + sidebar + execution engine

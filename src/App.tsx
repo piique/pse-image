@@ -23,7 +23,6 @@ import ThresholdNode from "./nodes/ThresholdNode";
 import ComplementNode from "./nodes/ComplementNode";
 import ConvolutionNode from "./nodes/ConvolutionNode";
 import HistogramNode from "./nodes/HistogramNode";
-import MorphologyNode from "./nodes/MorphologyNode";
 import DiffNode from "./nodes/DiffNode";
 
 const nodeTypes = {
@@ -35,7 +34,6 @@ const nodeTypes = {
   complement: ComplementNode,
   convolution: ConvolutionNode,
   histogram: HistogramNode,
-  morphology: MorphologyNode,
   diff: DiffNode,
 };
 
@@ -47,7 +45,6 @@ const blockPalette = [
   { type: "threshold", label: "Threshold", group: "Point Ops" },
   { type: "complement", label: "Complement", group: "Point Ops" },
   { type: "convolution", label: "Convolution", group: "Local Ops" },
-  { type: "morphology", label: "Morphology", group: "Local Ops" },
   { type: "histogram", label: "Histogram", group: "Analysis" },
   { type: "diff", label: "Diff", group: "Analysis" },
 ];
@@ -354,16 +351,6 @@ export default function App() {
               handleNodeProcess(l3, readPGM(new Uint8Array(b3)));
             });
           }, 100);
-          break;
-        }
-        case "morphology": {
-          const n1 = add("pgmLoad", 20, 20);
-          const n2 = add("morphology", 320, 20);
-          const n3 = add("morphology", 620, 20);
-          const n4 = add("display", 920, 20);
-          connect(n1, n2);
-          connect(n2, n3);
-          connect(n3, n4);
           break;
         }
         case "compare": {
@@ -728,9 +715,6 @@ export default function App() {
           </button>
           <button className="sidebar-block" onClick={() => applyLayout("edge")}>
             Edge Detection
-          </button>
-          <button className="sidebar-block" onClick={() => applyLayout("morphology")}>
-            Morphology
           </button>
           <button className="sidebar-block" onClick={() => applyLayout("compare")}>
             Compare

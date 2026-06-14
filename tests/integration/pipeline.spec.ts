@@ -211,7 +211,7 @@ test.describe("PSE-Image Integration Tests", () => {
   });
 
   test("organize auto-layouts nodes without errors", async ({ page }) => {
-    await page.click('.sidebar-right button:text-is("Morphology")');
+    await page.click('.sidebar-right button:text-is("Brightness")');
     await page.waitForTimeout(200);
 
     await page.click('button:text-is("Organize")');
