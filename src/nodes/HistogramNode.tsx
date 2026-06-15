@@ -25,19 +25,14 @@ export default function HistogramNode({ data }: NodeProps) {
 
     // Background
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#181825";
+    ctx.fillStyle = "#595989";
     ctx.fillRect(0, 0, w, h);
 
     // Compute stats
-    let total = 0;
-    let sum = 0;
     let maxCount = 0;
     for (let i = 0; i < 256; i++) {
-      total += hist[i];
-      sum += i * hist[i];
       if (hist[i] > maxCount) maxCount = hist[i];
     }
-    const mean = total > 0 ? Math.round(sum / total) : 0;
 
     // Grid lines
     ctx.strokeStyle = "#313244";
@@ -67,15 +62,6 @@ export default function HistogramNode({ data }: NodeProps) {
       ctx.fillRect(x, y, Math.max(barW, 1), barH);
     }
 
-    // Mean line
-    const meanX = MARGIN.left + (mean / 255) * plotW;
-    ctx.strokeStyle = "#f38ba8";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(meanX, MARGIN.top);
-    ctx.lineTo(meanX, MARGIN.top + plotH);
-    ctx.stroke();
-
     // Border
     ctx.strokeStyle = "#45475a";
     ctx.lineWidth = 1;
@@ -93,7 +79,6 @@ export default function HistogramNode({ data }: NodeProps) {
     ctx.fillText("255", MARGIN.left + plotW, h - 4);
 
     ctx.textAlign = "center";
-    ctx.fillText(`μ=${mean}`, MARGIN.left + plotW / 2, h - 4);
   }, [image]);
 
   return (
