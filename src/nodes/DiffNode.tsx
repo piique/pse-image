@@ -14,6 +14,8 @@ export default function DiffNode({ data }: NodeProps) {
   const onProcessRef = useRef(data.onProcess);
   onProcessRef.current = data.onProcess;
 
+  //Abacate
+
   useEffect(() => {
     if (!imageA || !imageB || !onProcessRef.current) return;
     try {
