@@ -499,7 +499,14 @@ O filtro média **espalha** o ruído pelos vizinhos (o pixel 255 contribui com 2
 
 ### 7.5 Máscara Customizada (Custom Mask)
 
-O ConvolutionNode permite ao usuário definir uma máscara de tamanho e pesos arbitrários (3×3, 5×5 ou 7×7). O usuário insere os pesos em formato de texto e a função `convolve` é chamada com essa máscara.
+O `ConvolutionNode` permite ao usuário definir uma máscara personalizada de tamanho ímpar arbitrário (por exemplo 3×3, 5×5, 7×7, etc.), limitada pelas dimensões da imagem conectada. O usuário insere os pesos em formato de texto e a função `convolve` é chamada com a máscara parseada quando válida.
+
+Validações aplicadas no momento do input:
+- **Tamanho ímpar obrigatório**: entradas pares são rejeitadas com uma mensagem de erro.
+- **Não exceder dimensões da imagem**: o tamanho não pode ser maior que largura ou altura da imagem conectada.
+- **Pesos contíguos**: o número de pesos inseridos deve corresponder a `size * size`.
+
+Erros são comunicados via toasts e não atualizam os parâmetros do nó até que os valores sejam válidos.
 
 **Caso especial — filtro de realce (sharpening):**
 ```
