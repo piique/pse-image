@@ -25,7 +25,6 @@ pse-image/
 │   │   ├── PGMWriter.ts       # PGM file serializer
 │   │   ├── pointOps.ts        # Brightness, threshold, complement
 │   │   ├── localOps.ts        # Convolution, known masks
-│   │   ├── morphology.ts      # Erosion, dilation
 │   │   ├── histogram.ts       # Histogram computation & plot data
 │   │   └── imageDiff.ts       # Difference between two images
 │   ├── nodes/
@@ -36,7 +35,6 @@ pse-image/
 │   │   ├── ThresholdNode.tsx  # Node: thresholding
 │   │   ├── ConvolutionNode.tsx# Node: configurable mask
 │   │   ├── HistogramNode.tsx  # Node: plot histogram
-│   │   ├── MorphologyNode.tsx # Node: erosion/dilation
 │   │   ├── ComplementNode.tsx # Node: image complement
 │   │   └── DiffNode.tsx       # Node: image difference
 │   ├── components/
@@ -117,15 +115,9 @@ Choose three from the list (recommended selection):
 
 1. **Image Complement** — already implemented under point ops
 2. **Histogram Plotting** — already implemented in Phase 3
-3. **Morphological Operation** (`src/core/morphology.ts`)
-   - Structuring element: configurable 3×3 binary mask
-   - `erode(image, se)` — min under structuring element
-   - `dilate(image, se)` — max under structuring element
-   - `MorphologyNode`: dropdown for erode/dilate, toggle grid for structuring element
-
-> If a third block beyond complement/histogram is desired, implement **Image Difference**:
-> - `imageDiff(a, b)` — absolute difference per pixel
-> - `DiffNode`: two image input ports, one output
+3. **Image Difference** (`src/core/imageDiff.ts`)
+   - `imageDiff(a, b)` — absolute difference per pixel
+   - `DiffNode`: two image input ports, one output
 
 ### Phase 5 — Graph Execution Engine (Week 4–5)
 
@@ -156,7 +148,6 @@ Choose three from the list (recommended selection):
    - Load image → apply convolution with Laplacian → display
    - Load two images → compute difference → display
    - Load image → histogram → complement → display
-   - Load image → morphological erosion → save
 
 4. **User manual** — short markdown document covering:
    - How to add nodes to the canvas
@@ -191,19 +182,6 @@ For each pixel (x, y):
   output[x][y] = collection[ middle_index ]
 ```
 
-### Morphological Erosion
-
-```
-For each pixel (x, y):
-  minVal = 255
-  For each structuring element offset (i, j) where se[i][j] == 1:
-    nx = x + i - center
-    ny = y + j - center
-    if (nx, ny) in bounds:
-      minVal = min(minVal, image[nx][ny])
-  output[x][y] = minVal
-```
-
 ### Image Difference
 
 ```
@@ -228,7 +206,6 @@ Write tests **before** implementing. Every function is pure (image in → image 
 | `PGMWriter.ts` | `PGMWriter.test.ts` | Write then re-read roundtrip (P2 ↔ P5) |
 | `pointOps.ts` | `pointOps.test.ts` | Brightness (positive, negative, clamping), threshold (above/below edge), complement |
 | `localOps.ts` | `localOps.test.ts` | Convolve with known kernels (identity, mean), median, Laplacian; edge pixels |
-| `morphology.ts` | `morphology.test.ts` | Erode/dilate with 3×3 cross structuring element; known inputs |
 | `histogram.ts` | `histogram.test.ts` | Uniform image, single-pixel image, full-range image |
 | `imageDiff.ts` | `imageDiff.test.ts` | Same image → zeros, complementary images → all 255 |
 
@@ -266,7 +243,7 @@ Test the pipeline execution engine, not individual UI components.
 | 1 | Project scaffold, Image class, PGM I/O, sample images |
 | 2 | React Flow canvas, base node wrapper, interface nodes (load/display/save) |
 | 3 | Point ops, convolution, histogram, corresponding nodes |
-| 4 | Morphology, complement, diff; execution engine |
+| 4 | Complement, diff; execution engine |
 | 5 | Reactive updates, UX polish, testing |
 | 6 | Video, manual, final presentation prep |
 

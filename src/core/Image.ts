@@ -6,7 +6,7 @@
  *
  * This class is the foundational data structure used across all image
  * processing operations in the `core/` module (point operations, local
- * filters, morphology, I/O, etc.).
+ * filters, I/O, etc.).
  */
 export class GrayscaleImage {
   /** Image width in pixels. */
