@@ -85,6 +85,8 @@ export default function App() {
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
 
+  const diffLoad = {} 
+
   const propagateImage = useCallback(
     (sourceId: string, image: GrayscaleImage, visited: Set<string>) => {
       if (visited.has(sourceId)) return;
@@ -109,7 +111,19 @@ export default function App() {
         setNodes((nds) =>
           nds.map((n) => {
             if (n.id !== targetId) return n;
-            return { ...n, data: { ...n.data, image } };
+
+            if(edge.targetHandle === "in_A" || edge.targetHandle === "in_B"){
+              if(diffLoad[edge.target]){
+                diffLoad[edge.target][edge.targetHandle] = image
+              } else {
+                diffLoad[edge.target] = {
+                  "in_A":null,
+                  "in_B":null
+                };
+              }
+              return { ...n, data: { ...n.data, "image":diffLoad[edge.target]["in_A"], "image2":diffLoad[edge.target]["in_B"]}};
+            }
+            return { ...n, data: { ...n.data, image, "image2":image} };
           })
         );
 
@@ -141,6 +155,7 @@ export default function App() {
         data: {
           label: block?.label ?? type,
           image: null,
+          image2: null,
           params: {},
           onParamChange: (params: Record<string, number | string>) => {
             setNodes((nds) =>
@@ -176,7 +191,7 @@ export default function App() {
 
   const onConnect = useCallback(
     (connection: Connection) => {
-      const existing = edgesRef.current.filter((e) => e.target === connection.target);
+      const existing = edgesRef.current.filter((e) => e.targetHandle === connection.targetHandle && e.target === connection.target);
       if (existing.length > 0) {
         useToastStore.getState().show("Each node can only have one input. Disconnect the existing edge first.");
         return;
@@ -237,6 +252,7 @@ export default function App() {
           data: {
             label: block?.label ?? type,
             image: null,
+            image2: null,
             params: {},
             onParamChange: (params: Record<string, number | string>) => {
               setNodes((nds) =>
@@ -415,6 +431,7 @@ export default function App() {
         data: {
           label: block?.label ?? type,
           image: null,
+          image2: null,
           params: {},
           onParamChange: (params: Record<string, number | string>) => {
             setNodes((nds) =>
