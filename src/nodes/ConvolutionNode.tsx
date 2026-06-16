@@ -62,18 +62,35 @@ export default function ConvolutionNode({ data }: NodeProps) {
           <>
             <label className="node-param">
               Size:
-              <select
+              <input
+                type="number"
                 value={customSize}
+                min="1"
+                max={image ? Math.min(image.width, image.height) : 999}
+                step="2"
                 onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "") return;
+                  
+                  const num = parseInt(value, 10);
+                  
+                  // Validar se é número ímpar
+                  if (num % 2 === 0) {
+                    useToastStore.getState().show("Size must be an odd number");
+                    return;
+                  }
+                  
+                  // Validar se não excede o tamanho da imagem
+                  if (image && (num > image.width || num > image.height)) {
+                    useToastStore.getState().show(`Size cannot exceed image dimensions (${image.width}x${image.height})`);
+                    return;
+                  }
+                  
                   if (data.onParamChange) {
-                    data.onParamChange({ ...data.params, customSize: parseInt(e.target.value, 10) });
+                    data.onParamChange({ ...data.params, customSize: num });
                   }
                 }}
-              >
-                <option value={3}>3x3</option>
-                <option value={5}>5x5</option>
-                <option value={7}>7x7</option>
-              </select>
+              />
             </label>
             <textarea
               className="node-textarea"
