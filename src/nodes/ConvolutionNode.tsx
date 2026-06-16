@@ -11,6 +11,10 @@ export default function ConvolutionNode({ data }: NodeProps) {
   const selected = (data.params?.mask as string) ?? "Mean 3x3";
   const customSize = (data.params?.customSize as number) ?? 3;
   const customWeights = (data.params?.customWeights as string) ?? "";
+  const minCustomSize = 1;
+  const maxCustomSize = image ? Math.min(image.width, image.height) : 999;
+  const maxOddSize = maxCustomSize % 2 === 0 ? maxCustomSize - 1 : maxCustomSize;
+  const safeSize = Math.max(minCustomSize, Math.min(maxOddSize, customSize));
 
   const onProcessRef = useRef(data.onProcess);
   onProcessRef.current = data.onProcess;
@@ -21,8 +25,12 @@ export default function ConvolutionNode({ data }: NodeProps) {
     if (selected === "Median 3x3") {
       result = median(image, 3);
     } else if (selected === "Custom") {
+      const size = safeSize;
+      if (size < minCustomSize || size > maxOddSize || size % 2 === 0) {
+        useToastStore.getState().show(`Custom size must be an odd number between ${minCustomSize} and ${maxOddSize}`);
+        return;
+      }
       const mask: number[][] = [];
-      const size = customSize;
       const weights = customWeights
         .split(/[\s,]+/)
         .map(Number)
@@ -39,7 +47,7 @@ export default function ConvolutionNode({ data }: NodeProps) {
       result = convolve(image, PREDEFINED_MASKS[selected]);
     }
     onProcessRef.current(result);
-  }, [image, selected, customSize, customWeights]);
+  }, [image, selected, safeSize, customWeights]);
 
   return (
     <div className="custom-node">
@@ -65,37 +73,31 @@ export default function ConvolutionNode({ data }: NodeProps) {
               <input
                 type="number"
                 value={customSize}
-                min="1"
-                max={image ? Math.min(image.width, image.height) : 999}
-                step="2"
+                min={minCustomSize}
+                max={maxOddSize}
+                step={2}
                 onChange={(e) => {
                   const value = e.target.value;
                   if (value === "") return;
-                  
+
                   const num = parseInt(value, 10);
-                  
-                  // Validar se é número ímpar
-                  if (num % 2 === 0) {
-                    useToastStore.getState().show("Size must be an odd number");
-                    return;
+                  if (Number.isNaN(num)) return;
+
+                  let nextSize = Math.max(minCustomSize, Math.min(num, maxOddSize));
+                  if (nextSize % 2 === 0) {
+                    nextSize += nextSize === maxOddSize ? -1 : 1;
                   }
-                  
-                  // Validar se não excede o tamanho da imagem
-                  if (image && (num > image.width || num > image.height)) {
-                    useToastStore.getState().show(`Size cannot exceed image dimensions (${image.width}x${image.height})`);
-                    return;
-                  }
-                  
+
                   if (data.onParamChange) {
-                    data.onParamChange({ ...data.params, customSize: num });
+                    data.onParamChange({ ...data.params, customSize: nextSize });
                   }
                 }}
               />
             </label>
             <textarea
               className="node-textarea"
-              rows={customSize}
-              placeholder={`Enter ${customSize * customSize} weights`}
+              rows={Math.min(safeSize, 12)}
+              placeholder={`Enter ${safeSize * safeSize} weights`}
               value={customWeights}
               onChange={(e) => {
                 if (data.onParamChange) {

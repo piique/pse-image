@@ -6,15 +6,18 @@ import type { GrayscaleImage } from "../core/Image";
 export default function ThresholdNode({ data }: NodeProps) {
   const image = data.image as GrayscaleImage | null;
   const level = (data.params?.level as number) ?? 128;
+  const minLevel = 0;
+  const maxLevel = 255;
+  const safeLevel = Number.isNaN(level) ? 128 : Math.max(minLevel, Math.min(maxLevel, level));
 
   const onProcessRef = useRef(data.onProcess);
   onProcessRef.current = data.onProcess;
 
   useEffect(() => {
     if (!image || !onProcessRef.current) return;
-    const result = threshold(image, level);
+    const result = threshold(image, safeLevel);
     onProcessRef.current(result);
-  }, [image, level]);
+  }, [image, safeLevel]);
 
   return (
     <div className="custom-node">
@@ -22,15 +25,32 @@ export default function ThresholdNode({ data }: NodeProps) {
       <div className="node-body nodrag">
         <Handle type="target" position={Position.Left} id="in" />
         <label className="node-param">
-          Level: {level}
+          Level: {safeLevel}
           <input
             type="range"
-            min={0}
-            max={255}
-            value={level}
+            min={minLevel}
+            max={maxLevel}
+            value={safeLevel}
             onChange={(e) => {
-              if (data.onParamChange) {
-                data.onParamChange({ ...data.params, level: parseInt(e.target.value, 10) });
+              const value = parseInt(e.target.value, 10);
+              if (!Number.isNaN(value) && data.onParamChange) {
+                data.onParamChange({ ...data.params, level: value });
+              }
+            }}
+          />
+        </label>
+        <label className="node-param">
+          Manual value:
+          <input
+            type="number"
+            min={minLevel}
+            max={maxLevel}
+            value={safeLevel}
+            onChange={(e) => {
+              const value = parseInt(e.target.value, 10);
+              if (!Number.isNaN(value) && data.onParamChange) {
+                const clamped = Math.max(minLevel, Math.min(maxLevel, value));
+                data.onParamChange({ ...data.params, level: clamped });
               }
             }}
           />
