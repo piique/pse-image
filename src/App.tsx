@@ -85,7 +85,7 @@ export default function App() {
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
 
-  const diffLoad = {} 
+ const diffLoad: Record<string, { in_A: GrayscaleImage | null; in_B: GrayscaleImage | null }> = {}
 
   const propagateImage = useCallback(
     (sourceId: string, image: GrayscaleImage, visited: Set<string>) => {
