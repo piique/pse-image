@@ -6,15 +6,18 @@ import type { GrayscaleImage } from "../core/Image";
 export default function BrightnessNode({ data }: NodeProps) {
   const image = data.image as GrayscaleImage | null;
   const delta = (data.params?.delta as number) ?? 0;
+  const minDelta = -255;
+  const maxDelta = 255;
+  const safeDelta = Number.isNaN(delta) ? 0 : Math.max(minDelta, Math.min(maxDelta, delta));
 
   const onProcessRef = useRef(data.onProcess);
   onProcessRef.current = data.onProcess;
 
   useEffect(() => {
     if (!image || !onProcessRef.current) return;
-    const result = brightness(image, delta);
+    const result = brightness(image, safeDelta);
     onProcessRef.current(result);
-  }, [image, delta]);
+  }, [image, safeDelta]);
 
   return (
     <div className="custom-node">
@@ -22,15 +25,32 @@ export default function BrightnessNode({ data }: NodeProps) {
       <div className="node-body nodrag">
         <Handle type="target" position={Position.Left} id="in" />
         <label className="node-param">
-          Delta: {delta}
+          Delta: {safeDelta}
           <input
             type="range"
-            min={-255}
-            max={255}
-            value={delta}
+            min={minDelta}
+            max={maxDelta}
+            value={safeDelta}
             onChange={(e) => {
-              if (data.onParamChange) {
-                data.onParamChange({ ...data.params, delta: parseInt(e.target.value, 10) });
+              const value = parseInt(e.target.value, 10);
+              if (!Number.isNaN(value) && data.onParamChange) {
+                data.onParamChange({ ...data.params, delta: value });
+              }
+            }}
+          />
+        </label>
+        <label className="node-param">
+          Manual value:
+          <input
+            type="number"
+            min={minDelta}
+            max={maxDelta}
+            value={safeDelta}
+            onChange={(e) => {
+              const value = parseInt(e.target.value, 10);
+              if (!Number.isNaN(value) && data.onParamChange) {
+                const clamped = Math.max(minDelta, Math.min(maxDelta, value));
+                data.onParamChange({ ...data.params, delta: clamped });
               }
             }}
           />

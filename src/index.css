@@ -236,6 +236,12 @@ body {
   gap: 2px;
 }
 
+.custom-node .node-body {
+  max-height: 260px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
 .custom-node input[type="range"] {
   width: 120px;
   accent-color: #89b4fa;
@@ -251,6 +257,17 @@ body {
   font-family: inherit;
 }
 
+.custom-node .node-param input[type="number"] {
+  background: #24243a;
+  color: #cdd6f4;
+  border: 1px solid #45475a;
+  border-radius: 4px;
+  padding: 4px 6px;
+  width: 120px;
+  font-size: 11px;
+  font-family: inherit;
+}
+
 .custom-node .node-textarea {
   background: #313244;
   color: #cdd6f4;
@@ -260,7 +277,9 @@ body {
   font-size: 10px;
   font-family: monospace;
   width: 140px;
-  resize: none;
+  max-height: 220px;
+  resize: vertical;
+  overflow: auto;
 }
 
 .react-flow__handle {
