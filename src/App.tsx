@@ -114,12 +114,13 @@ export default function App() {
 
             if(edge.targetHandle === "in_A" || edge.targetHandle === "in_B"){
               if(diffLoad[edge.target]){
-                diffLoad[edge.target][edge.targetHandle] = image
+                diffLoad[edge.target][edge.targetHandle] = image;
               } else {
                 diffLoad[edge.target] = {
                   "in_A":null,
                   "in_B":null
                 };
+                diffLoad[edge.target][edge.targetHandle] = image;
               }
               return { ...n, data: { ...n.data, "image":diffLoad[edge.target]["in_A"], "image2":diffLoad[edge.target]["in_B"]}};
             }
